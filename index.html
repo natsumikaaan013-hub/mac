@@ -1,847 +1,2056 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>不安発火チェッカー</title>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
-  <style>
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>不安発火チェッカー</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&display=swap');
 
-    :root {
-      --bg:          #0a0e27;
-      --bg-deep:     #06091a;
-      --bg-card:     #111530;
-      --bg-card-h:   #161b3a;
-      --accent:      #4a90d9;
-      --accent-dim:  rgba(74,144,217,0.12);
-      --accent-ring: rgba(74,144,217,0.28);
-      --low:         #4a90d9;
-      --mid:         #d4a843;
-      --high:        #c0392b;
-      --green:       #27ae60;
-      --text-1:      #e8ecf4;
-      --text-2:      #8892a4;
-      --text-3:      #505a70;
-      --border:      rgba(255,255,255,0.07);
-      --r:           12px;
-    }
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #12121a;
+    --bg-card: #1a1a2e;
+    --bg-card-hover: #222240;
+    --accent: #00d4ff;
+    --accent-dim: rgba(0, 212, 255, 0.15);
+    --accent-glow: rgba(0, 212, 255, 0.4);
+    --warning: #ff6b35;
+    --warning-dim: rgba(255, 107, 53, 0.15);
+    --danger: #ff2d55;
+    --danger-dim: rgba(255, 45, 85, 0.15);
+    --danger-glow: rgba(255, 45, 85, 0.4);
+    --success: #30d158;
+    --success-dim: rgba(48, 209, 88, 0.15);
+    --text-primary: #e8e8f0;
+    --text-secondary: #8888a0;
+    --text-dim: #555570;
+    --border: rgba(255, 255, 255, 0.06);
+    --border-accent: rgba(0, 212, 255, 0.2);
+  }
 
-    html { scroll-behavior: smooth; }
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-    body {
-      font-family: 'Noto Sans JP', sans-serif;
-      font-weight: 400;
-      background: var(--bg);
-      color: var(--text-1);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-    }
+  body {
+    font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    line-height: 1.7;
+  }
 
-    .wrap {
-      width: 100%;
-      max-width: 480px;
-      min-height: 100vh;
-      position: relative;
-    }
+  /* Background animation */
+  .bg-glow {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
 
-    /* ── Screens ───────────────────────────────────── */
-    .screen {
-      display: none;
-      padding: 36px 20px 72px;
-      animation: fadeUp .3s ease both;
-    }
-    .screen.active { display: block; }
+  .bg-glow::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 30% 20%, rgba(0, 212, 255, 0.03) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(255, 45, 85, 0.02) 0%, transparent 50%);
+    animation: bgFloat 20s ease-in-out infinite;
+  }
 
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
+  @keyframes bgFloat {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    33% { transform: translate(2%, -2%) rotate(1deg); }
+    66% { transform: translate(-1%, 1%) rotate(-0.5deg); }
+  }
 
-    /* ── Buttons ───────────────────────────────────── */
-    .btn {
-      display: block;
-      width: 100%;
-      padding: 17px 20px;
-      border: none;
-      border-radius: var(--r);
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: .04em;
-      cursor: pointer;
-      transition: transform .15s, opacity .15s, background .15s;
-    }
-    .btn:active { transform: scale(.97); }
+  /* App container */
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 20px;
+    padding-bottom: 60px;
+  }
 
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-    }
-    .btn-primary:hover { background: #5ea3e8; }
-    .btn-primary:disabled {
-      background: var(--bg-card-h);
-      color: var(--text-3);
-      cursor: default;
-    }
+  /* Header */
+  .header {
+    padding: 48px 0 32px;
+    text-align: center;
+  }
 
-    .btn-outline {
-      background: transparent;
-      color: var(--text-2);
-      border: 1px solid var(--border);
-      font-weight: 400;
-      font-size: 14px;
-    }
-    .btn-outline:hover { border-color: rgba(255,255,255,0.2); color: var(--text-1); }
+  .header-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--danger), var(--warning));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    box-shadow: 0 8px 32px rgba(255, 45, 85, 0.3);
+    animation: iconPulse 3s ease-in-out infinite;
+  }
 
-    .btn-ghost {
-      display: inline-block;
-      background: none;
-      border: none;
-      font-family: inherit;
-      font-size: 13px;
-      color: var(--text-3);
-      cursor: pointer;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      padding: 8px 0;
-      transition: color .2s;
-    }
-    .btn-ghost:hover { color: var(--text-2); }
+  @keyframes iconPulse {
+    0%, 100% { box-shadow: 0 8px 32px rgba(255, 45, 85, 0.3); }
+    50% { box-shadow: 0 8px 48px rgba(255, 45, 85, 0.5); }
+  }
 
-    .back-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: none;
-      border: none;
-      font-family: inherit;
-      font-size: 13px;
-      color: var(--text-3);
-      cursor: pointer;
-      padding: 0;
-      margin-bottom: 28px;
-      transition: color .2s;
-    }
-    .back-btn:hover { color: var(--text-2); }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, var(--text-primary), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
 
-    /* ── Labels ───────────────────────────────────── */
-    .eyebrow {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .18em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 10px;
-    }
+  .header p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
 
-    .screen-title {
-      font-size: 22px;
-      font-weight: 700;
-      line-height: 1.4;
-      margin-bottom: 6px;
-    }
+  /* Progress bar */
+  .progress-container {
+    padding: 24px 0 8px;
+  }
 
-    .screen-sub {
-      font-size: 13px;
-      color: var(--text-2);
-      line-height: 1.7;
-      margin-bottom: 28px;
-    }
+  .progress-steps {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 12px;
+  }
 
-    /* ── Level badges ─────────────────────────────── */
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 100px;
-    }
-    .badge-low  { background: rgba(74,144,217,.18); color: var(--low); }
-    .badge-mid  { background: rgba(212,168,67,.18);  color: var(--mid); }
-    .badge-high { background: rgba(192,57,43,.18);   color: var(--high); }
+  .progress-step {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    color: var(--text-dim);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
 
-    /* ══════════════════════════════════════════════
-       SCREEN 1 — TOP
-    ══════════════════════════════════════════════ */
-    #screen-top {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      min-height: 100vh;
-      text-align: center;
-      padding: 64px 28px 80px;
-    }
-    #screen-top.active { display: flex; }
+  .progress-step.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+  }
 
-    .top-brand {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .22em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 36px;
-    }
+  .progress-step.done {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-primary);
+  }
 
-    .top-title {
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: .04em;
-      margin-bottom: 14px;
-    }
+  .progress-line {
+    width: 60px;
+    height: 2px;
+    background: var(--border);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
 
-    .top-catch {
-      font-size: 38px;
-      font-weight: 700;
-      color: var(--accent);
-      margin-bottom: 20px;
-      letter-spacing: .01em;
-    }
+  .progress-line.active {
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(0, 212, 255, 0.3);
+  }
 
-    .top-desc {
-      font-size: 14px;
-      color: var(--text-2);
-      line-height: 1.9;
-      margin-bottom: 52px;
-    }
+  .progress-label {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 400;
+  }
 
-    .top-actions { display: flex; flex-direction: column; gap: 10px; }
-    .top-footer { margin-top: 20px; }
+  .progress-label span {
+    color: var(--accent);
+    font-weight: 500;
+  }
 
-    /* ══════════════════════════════════════════════
-       SCREEN 2 — SITUATION
-    ══════════════════════════════════════════════ */
-    .sit-list { display: flex; flex-direction: column; gap: 11px; }
+  /* Section transitions */
+  .section {
+    display: none;
+    animation: fadeSlideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
 
-    .sit-card {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      padding: 17px 15px;
-      cursor: pointer;
-      text-align: left;
-      width: 100%;
-      font-family: inherit;
-      color: inherit;
-      transition: background .18s, border-color .18s, transform .15s;
-    }
-    .sit-card:hover  { background: var(--bg-card-h); border-color: var(--accent); }
-    .sit-card:active { transform: scale(.98); }
+  .section.active {
+    display: block;
+  }
 
-    .sit-icon { font-size: 26px; flex-shrink: 0; width: 40px; text-align: center; }
+  @keyframes fadeSlideIn {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 
-    .sit-body { flex: 1; min-width: 0; }
-    .sit-name { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
-    .sit-desc { font-size: 12px; color: var(--text-2); }
+  /* Step title */
+  .step-title {
+    padding: 24px 0 16px;
+  }
 
-    /* ══════════════════════════════════════════════
-       SCREEN 3 — RESULT
-    ══════════════════════════════════════════════ */
-    .result-situation {
-      font-size: 20px;
-      font-weight: 700;
-      line-height: 1.5;
-      margin-bottom: 24px;
-    }
+  .step-title h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text-primary);
+  }
 
-    /* Sections */
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      padding: 18px 18px 16px;
-      margin-bottom: 12px;
-    }
+  .step-title p {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
 
-    .card-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-      margin-bottom: 11px;
-    }
+  /* Option cards */
+  .option-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 16px;
+  }
 
-    .card-body {
-      font-size: 14px;
-      color: var(--text-2);
-      line-height: 1.85;
-    }
+  .option-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
 
-    /* Meter */
-    .meter-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .meter-val {
-      font-size: 20px;
-      font-weight: 700;
-    }
-    .meter-track {
-      background: rgba(255,255,255,0.06);
-      border-radius: 100px;
-      height: 10px;
-      overflow: hidden;
-    }
-    .meter-fill {
-      height: 100%;
-      border-radius: 100px;
-      width: 0;
-      transition: width .9s cubic-bezier(.4,0,.2,1);
-    }
-    .meter-scale {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 6px;
-      font-size: 11px;
-      color: var(--text-3);
-    }
+  .option-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.05), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
 
-    /* NG / Alt items */
-    .action-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 11px;
-      padding: 11px 0;
-      border-top: 1px solid var(--border);
-    }
-    .action-item:first-child { border-top: none; padding-top: 0; }
-    .action-item:last-child  { padding-bottom: 0; }
+  .option-card:hover::before,
+  .option-card:active::before {
+    opacity: 1;
+  }
 
-    .action-icon { font-size: 19px; flex-shrink: 0; margin-top: 1px; }
-    .action-text { font-size: 14px; color: var(--text-2); line-height: 1.75; }
+  .option-card:active {
+    transform: scale(0.98);
+  }
 
-    /* Accent sides */
-    .card-ng  { border-left: 3px solid var(--high); }
-    .card-alt { border-left: 3px solid var(--green); }
-    .label-ng  { color: var(--high); }
-    .label-alt { color: var(--green); }
+  .option-card.selected {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    box-shadow: 0 0 24px rgba(0, 212, 255, 0.1);
+  }
 
-    /* Quote */
-    .quote-card {
-      background: var(--accent-dim);
-      border: 1px solid var(--accent-ring);
-      border-radius: var(--r);
-      padding: 20px 18px;
-      margin-bottom: 12px;
-    }
-    .quote-icon { font-size: 18px; margin-bottom: 10px; }
-    .quote-text {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text-1);
-      line-height: 1.75;
-    }
+  .option-card.selected .option-icon {
+    background: var(--accent);
+    color: var(--bg-primary);
+    box-shadow: 0 4px 16px rgba(0, 212, 255, 0.3);
+  }
 
-    .result-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+  .option-icon {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    border-radius: 12px;
+    background: var(--bg-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
 
-    /* ══════════════════════════════════════════════
-       SCREEN 4 — LOG
-    ══════════════════════════════════════════════ */
-    .log-empty {
-      text-align: center;
-      padding: 64px 0 40px;
-      color: var(--text-3);
-    }
-    .log-empty-icon { font-size: 44px; margin-bottom: 14px; }
-    .log-empty-text { font-size: 14px; line-height: 1.8; }
+  .option-text {
+    flex: 1;
+  }
 
-    .log-stats {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      padding: 16px 18px;
-      margin-bottom: 18px;
-    }
-    .log-stats-title {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      color: var(--text-2);
-      margin-bottom: 12px;
-    }
-    .pattern-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-      color: var(--text-2);
-      padding: 7px 0;
-      border-top: 1px solid var(--border);
-      gap: 12px;
-    }
-    .pattern-row:first-of-type { border-top: none; }
-    .pattern-name { flex: 1; min-width: 0; }
-    .pattern-count { font-weight: 700; color: var(--text-1); white-space: nowrap; }
+  .option-text h3 {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 2px;
+    color: var(--text-primary);
+  }
 
-    .log-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 20px; }
+  .option-text p {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
 
-    .log-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      padding: 14px 16px;
-    }
-    .log-item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-    .log-item-date { font-size: 11px; color: var(--text-3); }
-    .log-item-name { font-size: 14px; font-weight: 700; }
+  .option-check {
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--text-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
 
-    /* ── Toast ─────────────────────────────────── */
-    .toast {
-      position: fixed;
-      bottom: 32px;
-      left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: #1c2340;
-      color: var(--text-1);
-      padding: 12px 24px;
-      border-radius: 100px;
-      font-size: 13px;
-      font-weight: 700;
-      border: 1px solid var(--accent-ring);
-      white-space: nowrap;
-      transition: transform .28s ease;
-      z-index: 999;
-      pointer-events: none;
-    }
-    .toast.show { transform: translateX(-50%) translateY(0); }
+  .option-card.selected .option-check {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
 
-    /* ── PC wrapper ────────────────────────────── */
-    @media (min-width: 480px) {
-      body {
-        background: var(--bg-deep);
-        padding: 40px 16px;
-        align-items: flex-start;
-      }
-      .wrap {
-        border-radius: 24px;
-        border: 1px solid var(--border);
-        min-height: auto;
-        box-shadow: 0 28px 80px rgba(0,0,0,.65);
-        overflow: hidden;
-      }
-      #screen-top { min-height: auto; padding: 72px 40px 72px; }
-      .screen:not(#screen-top) { padding: 40px 32px 64px; }
+  .option-card.selected .option-check::after {
+    content: '✓';
+    color: var(--bg-primary);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* Sub options (Step 2) */
+  .sub-option-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 16px;
+  }
+
+  .sub-option {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .sub-option:active {
+    transform: scale(0.98);
+  }
+
+  .sub-option.selected {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .sub-option-radio {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--text-dim);
+    transition: all 0.3s;
+    position: relative;
+  }
+
+  .sub-option.selected .sub-option-radio {
+    border-color: var(--accent);
+  }
+
+  .sub-option.selected .sub-option-radio::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .sub-option span {
+    font-size: 13.5px;
+    color: var(--text-primary);
+    font-weight: 400;
+  }
+
+  /* Buttons */
+  .btn-container {
+    padding: 16px 0;
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 14px 20px;
+    border-radius: 12px;
+    border: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #0099cc);
+    color: var(--bg-primary);
+    box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+  }
+
+  .btn-primary:hover {
+    box-shadow: 0 6px 28px rgba(0, 212, 255, 0.4);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .btn-secondary {
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--text-dim);
+    color: var(--text-primary);
+  }
+
+  /* Result Section */
+  .result-container {
+    animation: fadeSlideIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  /* Anxiety Level Meter */
+  .meter-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 24px;
+    margin-bottom: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .meter-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .meter-card.level-low::before {
+    background: radial-gradient(ellipse at 50% 0%, rgba(48, 209, 88, 0.08), transparent 70%);
+  }
+
+  .meter-card.level-medium::before {
+    background: radial-gradient(ellipse at 50% 0%, rgba(255, 214, 10, 0.08), transparent 70%);
+  }
+
+  .meter-card.level-high::before {
+    background: radial-gradient(ellipse at 50% 0%, rgba(255, 107, 53, 0.08), transparent 70%);
+  }
+
+  .meter-card.level-critical::before {
+    background: radial-gradient(ellipse at 50% 0%, rgba(255, 45, 85, 0.1), transparent 70%);
+  }
+
+  .meter-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .meter-gauge {
+    position: relative;
+    width: 180px;
+    height: 100px;
+    margin: 0 auto 16px;
+  }
+
+  .meter-svg {
+    width: 180px;
+    height: 100px;
+  }
+
+  .meter-bg {
+    fill: none;
+    stroke: var(--bg-secondary);
+    stroke-width: 12;
+    stroke-linecap: round;
+  }
+
+  .meter-fill {
+    fill: none;
+    stroke-width: 12;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1),
+                stroke 0.5s ease;
+    filter: drop-shadow(0 0 8px var(--accent-glow));
+  }
+
+  .meter-value {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 42px;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .meter-value span {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+
+  .meter-status {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .meter-description {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* Result cards */
+  .result-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 100%;
+  }
+
+  .result-card.card-danger::before {
+    background: var(--danger);
+    box-shadow: 0 0 12px var(--danger-glow);
+  }
+
+  .result-card.card-success::before {
+    background: var(--success);
+    box-shadow: 0 0 12px rgba(48, 209, 88, 0.4);
+  }
+
+  .result-card.card-accent::before {
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+
+  .result-card.card-warning::before {
+    background: var(--warning);
+    box-shadow: 0 0 12px rgba(255, 107, 53, 0.4);
+  }
+
+  .result-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .result-card-icon {
+    font-size: 18px;
+  }
+
+  .result-card-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .result-card-body {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.8;
+  }
+
+  .result-card-body strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .result-card-body .highlight {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .result-card-body .danger-text {
+    color: var(--danger);
+    font-weight: 500;
+  }
+
+  /* NG / OK items */
+  .action-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .action-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .action-item:first-child {
+    padding-top: 0;
+  }
+
+  .action-badge {
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    min-width: 32px;
+    text-align: center;
+    margin-top: 2px;
+  }
+
+  .badge-ng {
+    background: var(--danger-dim);
+    color: var(--danger);
+  }
+
+  .badge-ok {
+    background: var(--success-dim);
+    color: var(--success);
+  }
+
+  .action-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+
+  .action-text strong {
+    color: var(--text-primary);
+  }
+
+  /* Note link cards */
+  .note-links {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .note-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    text-decoration: none;
+    transition: all 0.3s;
+  }
+
+  .note-link:hover, .note-link:active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .note-link-icon {
+    font-size: 22px;
+  }
+
+  .note-link-text {
+    flex: 1;
+  }
+
+  .note-link-text h4 {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+  }
+
+  .note-link-text p {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .note-link-arrow {
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  /* Restart button */
+  .restart-section {
+    padding: 24px 0 40px;
+    text-align: center;
+  }
+
+  .btn-restart {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 32px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .btn-restart:hover, .btn-restart:active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Calm message */
+  .calm-box {
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.06), rgba(48, 209, 88, 0.04));
+    border: 1px solid rgba(0, 212, 255, 0.12);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+  }
+
+  .calm-box p {
+    font-size: 13.5px;
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-weight: 400;
+  }
+
+  .calm-box .calm-quote {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-top: 8px;
+    display: block;
+  }
+
+  /* Disclaimer */
+  .disclaimer {
+    text-align: center;
+    padding: 16px 0 8px;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  /* Animations */
+  .fade-in-up {
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeSlideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+  .delay-4 { animation-delay: 0.4s; }
+  .delay-5 { animation-delay: 0.5s; }
+  .delay-6 { animation-delay: 0.6s; }
+  .delay-7 { animation-delay: 0.7s; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 0;
+  }
+
+  /* Safe area */
+  @supports (padding-top: env(safe-area-inset-top)) {
+    .header {
+      padding-top: calc(48px + env(safe-area-inset-top));
     }
-  </style>
+    .app {
+      padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    }
+  }
+</style>
 </head>
 <body>
-<div class="wrap">
 
-  <!-- ════════ SCREEN 1 — TOP ════════ -->
-  <div id="screen-top" class="screen active">
-    <p class="top-brand">Self Monitoring App</p>
-    <h1 class="top-title">不安発火チェッカー</h1>
-    <p class="top-catch">その指、止めろ。</p>
-    <p class="top-desc">
-      追いLINEを送る前に、まず開け。<br>
-      今の自分が不安に動かされているか、<br>
-      3ステップで確認する。
-    </p>
-    <div class="top-actions">
-      <button class="btn btn-primary" onclick="go('screen-situation')">チェックを始める</button>
+<div class="bg-glow"></div>
+
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">🔥</div>
+    <h1>不安発火チェッカー</h1>
+    <p>今のあなたの状態をチェックして<br>崩れる前に正しい行動を確認しよう</p>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-container" id="progressContainer">
+    <div class="progress-steps">
+      <div class="progress-step active" id="pStep1">1</div>
+      <div class="progress-line" id="pLine1"></div>
+      <div class="progress-step" id="pStep2">2</div>
+      <div class="progress-line" id="pLine2"></div>
+      <div class="progress-step" id="pStep3">3</div>
     </div>
-    <div class="top-footer">
-      <button class="btn-ghost" onclick="go('screen-log')">発火ログを見る →</button>
+    <div class="progress-label" id="progressLabel">STEP <span>1</span> / 3</div>
+  </div>
+
+  <!-- ==================== STEP 1 ==================== -->
+  <div class="section active" id="step1">
+    <div class="step-title">
+      <h2>今、何が起きてる？</h2>
+      <p>一番近い状況を選んでください</p>
+    </div>
+    <div class="option-grid" id="situationGrid">
+      <!-- Generated by JS -->
+    </div>
+    <div class="btn-container">
+      <button class="btn btn-primary" id="toStep2Btn" disabled onclick="goToStep2()">次へ →</button>
     </div>
   </div>
 
-  <!-- ════════ SCREEN 2 — SITUATION ════════ -->
-  <div id="screen-situation" class="screen">
-    <button class="back-btn" onclick="go('screen-top')">← もどる</button>
-    <p class="eyebrow">Step 1</p>
-    <h2 class="screen-title">今、何が起きた？</h2>
-    <p class="screen-sub">あてはまる状況を選んでください</p>
-    <div class="sit-list" id="sit-list"></div>
-  </div>
-
-  <!-- ════════ SCREEN 3 — RESULT ════════ -->
-  <div id="screen-result" class="screen">
-    <button class="back-btn" onclick="go('screen-situation')">← 状況を選び直す</button>
-    <p class="eyebrow">Step 2</p>
-    <p class="result-situation" id="res-title"></p>
-
-    <!-- Meter -->
-    <div class="card">
-      <p class="card-label" style="color:var(--text-2)">不安レベルメーター</p>
-      <div class="meter-row">
-        <span class="meter-val" id="res-level-text"></span>
-        <span id="res-badge"></span>
-      </div>
-      <div class="meter-track">
-        <div class="meter-fill" id="res-meter"></div>
-      </div>
-      <div class="meter-scale"><span>低</span><span>中</span><span>高</span></div>
+  <!-- ==================== STEP 2 ==================== -->
+  <div class="section" id="step2">
+    <div class="step-title">
+      <h2 id="step2Title">もう少し教えてください</h2>
+      <p id="step2Desc">今の状態に近いものを選んでください</p>
     </div>
 
-    <!-- Anxiety origin -->
-    <div class="card">
-      <p class="card-label" style="color:var(--accent)">💭 今の不安の正体</p>
-      <p class="card-body" id="res-anxiety"></p>
+    <div id="subQ1Container" style="margin-bottom:20px;">
+      <div style="font-size:13px; font-weight:600; color:var(--text-primary); margin-bottom:10px;" id="subQ1Label"></div>
+      <div class="sub-option-grid" id="subQ1Grid"></div>
     </div>
 
-    <!-- NG -->
-    <div class="card card-ng">
-      <p class="card-label label-ng">⚠️ やりがちなNG行動</p>
-      <div id="res-ng"></div>
+    <div id="subQ2Container" style="margin-bottom:8px;">
+      <div style="font-size:13px; font-weight:600; color:var(--text-primary); margin-bottom:10px;" id="subQ2Label"></div>
+      <div class="sub-option-grid" id="subQ2Grid"></div>
     </div>
 
-    <!-- Alt -->
-    <div class="card card-alt">
-      <p class="card-label label-alt">✅ 代わりにやること</p>
-      <div id="res-alt"></div>
-    </div>
-
-    <!-- Quote -->
-    <div class="quote-card">
-      <div class="quote-icon">💬</div>
-      <p class="quote-text" id="res-quote"></p>
-    </div>
-
-    <div class="result-actions">
-      <button class="btn btn-primary" id="btn-log" onclick="logEntry()">ログに記録する</button>
-      <button class="btn btn-outline" onclick="go('screen-situation')">もう一度チェックする</button>
+    <div class="btn-container">
+      <button class="btn btn-secondary" onclick="goBackToStep1()">← 戻る</button>
+      <button class="btn btn-primary" id="toResultBtn" disabled onclick="showResult()">診断する 🔍</button>
     </div>
   </div>
 
-  <!-- ════════ SCREEN 4 — LOG ════════ -->
-  <div id="screen-log" class="screen">
-    <button class="back-btn" onclick="go('screen-top')">← トップへ</button>
-    <p class="eyebrow">Log</p>
-    <h2 class="screen-title">発火ログ</h2>
-    <p class="screen-sub">あなたの不安発火パターンを記録しています</p>
-    <div id="log-content"></div>
+  <!-- ==================== STEP 3: RESULT ==================== -->
+  <div class="section" id="step3">
+    <div id="resultContent"></div>
   </div>
 
 </div>
-<div class="toast" id="toast"></div>
 
 <script>
-// ══════════════════════════════════════════════
-//  DATA
-// ══════════════════════════════════════════════
-const SITUATIONS = [
+// ==================== DATA ====================
+
+const situations = [
   {
-    id: 1,
-    icon: '👁️',
-    name: '既読がついたのに返信がない',
-    shortDesc: 'LINEを読んだはずなのに…',
-    level: 'mid',
-    levelLabel: '中',
-    pct: 55,
-    anxiety: '「既読=読んだのに返さない=自分の優先度が低い」と変換してしまう。でも実際は、忙しい・後で返そうとしている・返す内容を考えている、のどれかがほとんど。あなたの価値判定ではない。',
-    ng: [
-      { icon: '📱', text: '追いLINEを送る（「忙しい？」「なんか怒った？」）→これは鎮痛剤＋取り立て。相手には「情緒を管理させられそう」という圧になる' }
-    ],
-    alt: [
-      { icon: '📴', text: 'スマホを置いて、自分の予定に集中する' },
-      { icon: '💬', text: '返信が来たら普通に返す' },
-      { icon: '⏰', text: '来なければ翌日以降に、相手の負担にならない軽い1通だけ送る' }
-    ],
-    quote: '既読は「拒絶」じゃない。あなたの通知欄が、相手の人生の最優先じゃないだけ。'
+    id: 'read_no_reply',
+    icon: '📱',
+    title: '既読スルー／返信が遅い',
+    desc: '既読ついたのに返ってこない、返信が異常に遅い',
+    subQ1: {
+      label: 'どのくらい経った？',
+      options: [
+        { id: 'hours', text: '数時間（半日以内）' },
+        { id: 'day', text: '半日〜1日くらい' },
+        { id: 'days', text: '1日以上経っている' },
+      ]
+    },
+    subQ2: {
+      label: '今、何をしそう？',
+      options: [
+        { id: 'chase', text: '追いLINEを送ろうとしている' },
+        { id: 'check', text: '何度もトーク画面を開いて確認している' },
+        { id: 'hold', text: '不安だけど一応我慢している' },
+      ]
+    }
   },
   {
-    id: 2,
+    id: 'cold_reply',
+    icon: '🧊',
+    title: '素っ気ない返信が来た',
+    desc: '「うん」「へー」「そうなんだ」だけの反応',
+    subQ1: {
+      label: 'それは何回目？',
+      options: [
+        { id: 'first', text: '今回が初めて' },
+        { id: 'few', text: '最近ちょこちょこある' },
+        { id: 'many', text: '前からずっとこの調子' },
+      ]
+    },
+    subQ2: {
+      label: '今、何を考えてる？',
+      options: [
+        { id: 'boring', text: '自分がつまらないんだと思っている' },
+        { id: 'angry', text: '何か怒らせたかもしれないと焦っている' },
+        { id: 'try', text: '面白い話題を必死に探している' },
+      ]
+    }
+  },
+  {
+    id: 'after_date_silence',
     icon: '🌙',
-    name: 'デート後に相手から連絡がない',
-    shortDesc: '楽しかったのは自分だけ…？',
-    level: 'high',
-    levelLabel: '高',
-    pct: 85,
-    anxiety: '「楽しかったのは自分だけだったのでは」という恐怖。でもこれは相手の感情を勝手に採点している状態。相手も余韻を味わっている最中かもしれない。',
-    ng: [
-      { icon: '📝', text: '「今日楽しかった！また行こう！」の長文即送り→好意の表明ではなく不安の消火活動になっている。確認を求める圧が混ざりやすい' }
-    ],
-    alt: [
-      { icon: '✍️', text: '当日は送るなら1〜2行の軽い感想だけ。「今日の〇〇おいしかったね」程度' },
-      { icon: '🔮', text: '次の約束は相手の反応を見てから' }
-    ],
-    quote: '余韻は、あなたが埋めた瞬間に消える。相手の頭の中に「続き」を残せ。'
+    title: 'デート後に連絡がない',
+    desc: 'デートしたのにその後の反応が薄い・連絡が来ない',
+    subQ1: {
+      label: 'デート後どのくらい？',
+      options: [
+        { id: 'sameday', text: 'まだ当日' },
+        { id: 'nextday', text: '翌日' },
+        { id: 'days', text: '2日以上経っている' },
+      ]
+    },
+    subQ2: {
+      label: '今どんな気持ち？',
+      options: [
+        { id: 'worry', text: '楽しくなかったかなと不安' },
+        { id: 'chase', text: '「今日ありがとう」以外にも追加で送りたい' },
+        { id: 'plan', text: 'すぐ次のデートを確定させたい' },
+      ]
+    }
   },
   {
-    id: 3,
-    icon: '❄️',
-    name: '返信が素っ気ない・短い',
-    shortDesc: '冷めてきた？飽きた？',
-    level: 'mid',
-    levelLabel: '中',
-    pct: 50,
-    anxiety: '「冷めた」「飽きた」と解釈してしまう。でも素っ気ない返信の大半は、忙しい・疲れている・テキストが苦手なだけ。あなたへの評価ではなく、相手のコンディションの問題。',
-    ng: [
-      { icon: '❓', text: '反応を引き出そうとして質問を連打する→面接化して空気が重くなる' },
-      { icon: '📨', text: '長文で気持ちを伝えようとする→圧になる' }
-    ],
-    alt: [
-      { icon: '🌡️', text: '相手のペースに合わせて、こちらも軽く短く返す' },
-      { icon: '🤐', text: '無理に盛り上げない' },
-      { icon: '⌛', text: '温度が戻るまで待つ' }
-    ],
-    quote: '素っ気ないのは「嫌い」のサインじゃない。温度が低い時にこちらが熱くなると、温度差で壊れる。'
+    id: 'date_silence',
+    icon: '😶',
+    title: 'デート中の沈黙・反応が薄い',
+    desc: '会話が途切れた、相手がスマホを触り始めた',
+    subQ1: {
+      label: '今の空気は？',
+      options: [
+        { id: 'awkward', text: '明らかに気まずい空気' },
+        { id: 'flat', text: '盛り上がりはないけど普通' },
+        { id: 'tired', text: '相手が疲れてそう' },
+      ]
+    },
+    subQ2: {
+      label: '今、何をしようとしてる？',
+      options: [
+        { id: 'topic', text: '必死に話題を探している' },
+        { id: 'joke', text: '無理に盛り上げようとしている' },
+        { id: 'panic', text: 'もう何も出てこなくてパニック' },
+      ]
+    }
   },
   {
-    id: 4,
-    icon: '🔥',
-    name: '追いLINEを送りそうになっている',
-    shortDesc: '指が勝手に動きそうで止まらない',
-    level: 'high',
-    levelLabel: '高',
-    pct: 90,
-    anxiety: '今あなたの中で燃えているのは「好き」じゃなく「不安」。その不安を消すために指が動いている。送った瞬間は楽になるが、それは鎮痛剤であり、相手には取り立ての圧として届く。',
-    ng: [
-      { icon: '😔', text: '「ごめん、しつこいよね」「忙しいなら全然いいんだけど」→謝罪の形をした確認要求。相手は「返信しないと悪い」と感じ、安心スイッチが壊れる' }
-    ],
-    alt: [
-      { icon: '🚪', text: 'スマホを物理的に遠ざける（別の部屋に置く）' },
-      { icon: '📓', text: '送りたい文面をメモ帳に書いて、一晩寝かせる' },
-      { icon: '🌅', text: '翌朝読み返して、まだ送りたければ1通だけ軽く送る' }
-    ],
-    quote: 'その1通は、愛じゃなくて鎮痛剤だ。打つ前に3秒だけ、「これは誰のためのLINE？」と自分に聞け。'
+    id: 'rejected_invite',
+    icon: '💔',
+    title: '誘いを断られた／曖昧な返事',
+    desc: '「ちょっと忙しくて…」「また今度ね」と言われた',
+    subQ1: {
+      label: '相手の返し方は？',
+      options: [
+        { id: 'busy', text: '「忙しい」と理由つきで断られた' },
+        { id: 'vague', text: '「また今度」と曖昧にされた' },
+        { id: 'ignore', text: '誘い自体をスルーされた' },
+      ]
+    },
+    subQ2: {
+      label: '今どうしたい？',
+      options: [
+        { id: 'retry', text: '別の日程で再度誘いたい' },
+        { id: 'confirm', text: '脈があるか確認したい' },
+        { id: 'give_up', text: 'もうダメかもと感じている' },
+      ]
+    }
   },
   {
-    id: 5,
-    icon: '👥',
-    name: '他の男の影がチラついて不安',
-    shortDesc: '比較されたら負けるかも…',
-    level: 'high',
-    levelLabel: '高',
-    pct: 80,
-    anxiety: '「比較されて負ける」という恐怖。でもこれは、恋愛を競争だと思っている証拠。相手が誰と会おうが、あなたの価値は変わらない。競争のフィールドに立った時点で、否定されたくないエンジンが全開になっている。',
-    ng: [
-      { icon: '🔍', text: '「最近誰と遊んでるの？」「俺以外にも連絡してる人いるの？」→監視・束縛の圧。相手の自由領域を侵害する' }
-    ],
-    alt: [
-      { icon: '🚫', text: '相手の行動を管理しようとしない' },
-      { icon: '💪', text: '自分自身の生活を充実させることに集中する' },
-      { icon: '🎯', text: '相手があなたを選ぶかどうかは、相手の主体性に委ねる' }
-    ],
-    quote: '嫉妬で確認したくなった時、必要なのは相手の答えじゃない。「俺は俺で大丈夫」って感覚の回復だ。'
+    id: 'sns_anxiety',
+    icon: '📸',
+    title: '相手のSNS更新を見て不安になる',
+    desc: '楽しそうな投稿を見て自分だけ置いていかれてる気がする',
+    subQ1: {
+      label: 'どんな投稿が気になった？',
+      options: [
+        { id: 'fun', text: '楽しそうな写真・ストーリー' },
+        { id: 'male', text: '異性と映っている投稿' },
+        { id: 'active', text: '自分とのLINEは遅いのにSNSは更新してる' },
+      ]
+    },
+    subQ2: {
+      label: '今どんな状態？',
+      options: [
+        { id: 'scroll', text: '相手のSNSを何度も見に行っている' },
+        { id: 'compare', text: '自分と比較して落ち込んでいる' },
+        { id: 'contact', text: '投稿について連絡したくなっている' },
+      ]
+    }
   },
   {
-    id: 6,
-    icon: '⏱️',
-    name: '告白・アプローチのタイミングが分からず焦っている',
-    shortDesc: 'もたもたしてたら遅すぎる…？',
-    level: 'mid',
-    levelLabel: '中',
-    pct: 60,
-    anxiety: '「今言わないと他に取られる」「チャンスを逃したら終わり」という焦りは、恋愛を試験だと思っている状態。正解のタイミングを探している時点で、評価待ちモードに入っている。',
-    ng: [
-      { icon: '💨', text: '焦って勢いで告白→相手に準備ができていない段階で重い決断を迫ることになる。相手の主体性を奪う圧になりやすい' }
-    ],
-    alt: [
-      { icon: '🔍', text: '告白の前に、まず安心と余韻が作れているか確認する' },
-      { icon: '✨', text: '相手から「また会いたい」が自発的に出ているかが目安' },
-      { icon: '🏗️', text: '出ていないなら、まだ土台を作る段階' }
-    ],
-    quote: 'タイミングは「相手が安心してる時」が最強。焦りで切ったカードは、だいたい早すぎる。'
-  }
+    id: 'other_male',
+    icon: '👤',
+    title: '他の男の影を感じた',
+    desc: '他の男の話が出た、誰かと出かけてる雰囲気がある',
+    subQ1: {
+      label: 'どんな状況？',
+      options: [
+        { id: 'mention', text: '会話の中で他の男の名前が出た' },
+        { id: 'hang', text: '他の男と遊んでいるっぽい' },
+        { id: 'guess', text: '確証はないけど何となく感じる' },
+      ]
+    },
+    subQ2: {
+      label: '今どうしたい？',
+      options: [
+        { id: 'ask', text: '「誰？」「何の関係？」と聞きたい' },
+        { id: 'show', text: '自分のほうが上だとアピールしたい' },
+        { id: 'withdraw', text: '身を引いたほうがいいか悩んでいる' },
+      ]
+    }
+  },
+  {
+    id: 'one_sided',
+    icon: '📩',
+    title: '自分からしか会話が始まらない',
+    desc: '毎回自分からLINEを送っている、相手発信がゼロ',
+    subQ1: {
+      label: 'どのくらい続いてる？',
+      options: [
+        { id: 'recent', text: '最近そうなった' },
+        { id: 'while', text: '前からその傾向がある' },
+        { id: 'always', text: '最初からずっと自分から' },
+      ]
+    },
+    subQ2: {
+      label: '今どう思ってる？',
+      options: [
+        { id: 'test', text: '送らなかったらどうなるか試したい' },
+        { id: 'more', text: 'もっと頑張って連絡すべきだと思う' },
+        { id: 'tired', text: '正直疲れてきている' },
+      ]
+    }
+  },
+  {
+    id: 'nice_guy',
+    icon: '😊',
+    title: '「いい人だね」と言われた',
+    desc: '褒められてるようで距離を感じる、恋愛対象外の予感',
+    subQ1: {
+      label: 'どんな文脈で言われた？',
+      options: [
+        { id: 'direct', text: '直接「いい人だよね」と言われた' },
+        { id: 'thanks', text: '尽くした後に「ありがとう、優しいね」' },
+        { id: 'compare', text: '「〇〇くんみたいな人と付き合えたら」系' },
+      ]
+    },
+    subQ2: {
+      label: '今どうしようとしてる？',
+      options: [
+        { id: 'more_kind', text: 'もっと優しくすれば変わると思う' },
+        { id: 'confess', text: '早めに告白して決着つけたい' },
+        { id: 'change', text: '何か変えなきゃと焦っている' },
+      ]
+    }
+  },
+  {
+    id: 'tension_drop',
+    icon: '📉',
+    title: '急に相手のテンションが下がった',
+    desc: 'さっきまで楽しそうだったのに急に冷たくなった',
+    subQ1: {
+      label: 'いつから？',
+      options: [
+        { id: 'mid_talk', text: '会話の途中で急に' },
+        { id: 'after_topic', text: '特定の話題の後から' },
+        { id: 'next_day', text: '前回会った後、次の連絡から' },
+      ]
+    },
+    subQ2: {
+      label: '今どんな状態？',
+      options: [
+        { id: 'replay', text: '何がまずかったか頭の中でリプレイしている' },
+        { id: 'fix', text: 'フォローのメッセージを送りたい' },
+        { id: 'freeze', text: '怖くて何もできないでいる' },
+      ]
+    }
+  },
 ];
 
-const LEVEL_COLOR = { low: 'var(--low)', mid: 'var(--mid)', high: 'var(--high)' };
-const LEVEL_TEXT  = { low: '低 — 落ち着いて', mid: '中 — 注意が必要', high: '高 — 要注意' };
+// ==================== RESULT DATA ====================
 
-// ══════════════════════════════════════════════
-//  STATE
-// ══════════════════════════════════════════════
-let current = null;
+function getResult(sitId, q1Id, q2Id) {
+  const data = resultMap[sitId];
+  if (!data) return null;
 
-// ══════════════════════════════════════════════
-//  NAVIGATION
-// ══════════════════════════════════════════════
-function go(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  if (id === 'screen-log') renderLog();
-  window.scrollTo(0, 0);
+  let level = data.baseLevel;
+  let levelAdd = 0;
+
+  const q1Weights = data.q1Weights || {};
+  levelAdd += (q1Weights[q1Id] || 0);
+
+  const q2Weights = data.q2Weights || {};
+  levelAdd += (q2Weights[q2Id] || 0);
+
+  level = Math.min(100, Math.max(0, level + levelAdd));
+
+  const ngActions = data.ngActions[q2Id] || data.ngActions['default'] || [];
+  const okActions = data.okActions[q2Id] || data.okActions['default'] || [];
+  const analysis = data.analysis[q2Id] || data.analysis['default'] || '';
+  const calmMessage = data.calmMessage || '';
+  const noteRec = data.noteRec[q2Id] || data.noteRec['default'] || {};
+
+  return { level, ngActions, okActions, analysis, calmMessage, noteRec };
 }
 
-// ══════════════════════════════════════════════
-//  SITUATION LIST
-// ══════════════════════════════════════════════
-function buildSituations() {
-  document.getElementById('sit-list').innerHTML = SITUATIONS.map(s => `
-    <button class="sit-card" onclick="pick(${s.id})">
-      <span class="sit-icon">${s.icon}</span>
-      <span class="sit-body">
-        <span class="sit-name">${s.name}</span>
-        <span class="sit-desc">${s.shortDesc}</span>
-      </span>
-      <span class="badge badge-${s.level}">${s.levelLabel}</span>
-    </button>
-  `).join('');
+const resultMap = {
+  'read_no_reply': {
+    baseLevel: 40,
+    q1Weights: { hours: -10, day: 5, days: 15 },
+    q2Weights: { chase: 25, check: 10, hold: -5 },
+    analysis: {
+      chase: '今あなたの脳は「不安を消すための鎮痛剤」を探しています。追いLINEは連絡ではなく、<strong>鎮痛剤＋取り立て</strong>です。送った瞬間に一瞬ラクになりますが、返事がなければもっと痛くなる。そして相手には「この人の不安を背負わされる」という圧が伝わります。',
+      check: 'トーク画面を何度も開く行為は、あなたの中で<strong>「相手の反応＝自分の価値」</strong>という変換が起きているサインです。返信速度はあなたの価値とは無関係。相手にも相手の時間があります。',
+      hold: '我慢できているあなたは、すでに正しい方向にいます。ただし「我慢」は長く続きません。<strong>我慢ではなく「自分の時間に集中する」</strong>に切り替えることで、不安のエンジンを止められます。',
+    },
+    ngActions: {
+      chase: [
+        '追いLINEを送る（「忙しい？」「既読ついてるけど」等）',
+        '相手のSNSを巡回して状況を探る',
+        '友人に「返信こないんだけど」と相談して不安を増幅させる',
+      ],
+      check: [
+        'トーク画面を繰り返し開いて既読時間を確認する',
+        '「もう嫌われたかも」と自己否定ループに入る',
+        '他の方法（電話・SNSのDM）で追撃する',
+      ],
+      hold: [
+        '我慢の限界が来て深夜に長文を送る',
+        '次に返信が来た時に「遅かったね」と圧をかける',
+        '返信が来るまで他のことが手につかない状態を続ける',
+      ],
+    },
+    okActions: {
+      chase: [
+        'スマホを別の部屋に置いて、30分間だけ別のことをする',
+        '返事がなくても成立する1通を、翌日に送る（例：「今日〇〇見つけて思い出した」）',
+        '「送りたい」と思った内容をメモアプリに書いて、送らずに一晩寝かせる',
+      ],
+      check: [
+        'トーク画面を開く代わりに「確認したくなった回数」をメモする（意識化するだけで衝動が減る）',
+        '通知だけ見える設定にして、自分からは開かないルールを作る',
+        '「返信が来ない＝自分が否定された」ではないと声に出して言う',
+      ],
+      hold: [
+        '今の自分を肯定する。「不安だけど送らなかった」はそれだけで前進',
+        '自分の予定を1つ入れる（散歩でもコンビニでもOK）',
+        '翌日、余韻が残る1通だけ送る（追撃ではなく新規の話題で）',
+      ],
+    },
+    calmMessage: '返信が遅い＝あなたへの評価ではありません。人にはそれぞれのリズムがある。あなたが「崩れなかった」という事実が、相手にとっての安心になります。',
+    noteRec: {
+      chase: {
+        note1: { title: '会話テンプレ大全', desc: '追撃の代わりに使える「余韻LINE」のテンプレ', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+        note2: { title: '沼らせ設計図', desc: 'Day1：追いLINEを鎮痛剤にしない返信設計', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      check: {
+        note2: { title: '沼らせ設計図', desc: '「否定されたくないエンジン」を理解して止める方法', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      hold: {
+        note1: { title: '会話テンプレ大全', desc: '次の連絡で使える「余韻の一文」の作り方', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+        note2: { title: '沼らせ設計図', desc: 'Day2：余韻を残すLINE設計', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      default: {
+        note2: { title: '沼らせ設計図', desc: '追いLINEの発火条件と対処法', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      }
+    }
+  },
+
+  'cold_reply': {
+    baseLevel: 35,
+    q1Weights: { first: -10, few: 5, many: 15 },
+    q2Weights: { boring: 15, angry: 20, try: 10 },
+    analysis: {
+      boring: '「自分がつまらない」は、ほぼ100%誤解です。素っ気ない返信の多くは<strong>「反応のしどころが分からない」</strong>だけ。相手が悪いのでも、あなたがつまらないのでもなく、会話の構造が相手に「答えやすい形」を渡せていない可能性が高いです。',
+      angry: '「何か怒らせた？」と考える時点で、あなたのエンジンは<strong>「否定されたくない」</strong>モードに入っています。この状態で確認のLINEを送ると、相手にとっては「情緒の介護」を求められている圧になりやすいです。',
+      try: '面白い話題を探す行為は、<strong>会話の盛り上げ係</strong>を引き受けてしまう罠です。あなたに必要なのはネタではなく、相手が話しやすい「受け渡し」の型です。',
+    },
+    ngActions: {
+      boring: [
+        '「最近つまんなくない？ごめんね」と自分を下げる発言を送る',
+        '相手を笑わせようと無理にボケる',
+        '自分のスペックを語って価値を証明しようとする',
+      ],
+      angry: [
+        '「なんか怒ってる？」「俺なんかした？」と確認LINEを送る',
+        '機嫌を取るために急にプレゼントや食事に誘う',
+        '何がまずかったか延々と頭の中でリプレイする',
+      ],
+      try: [
+        '話題を次々に変えて質問を連打する（面接化）',
+        'ネットで「盛り上がる話題」を検索して不自然な話を振る',
+        '相手の反応を気にしすぎて自分の言葉が出なくなる',
+      ],
+    },
+    okActions: {
+      boring: [
+        '角度を変える3連を使う：感想→体感→選択肢の順で振り直す',
+        '自分の感情を先に1つ出す（「俺も今日ぼーっとしてる」等）',
+        '相手が話しやすい「二択」を渡す（「〇〇派？△△派？」）',
+      ],
+      angry: [
+        '何もしない。相手のテンションは相手の事情かもしれない',
+        '次の連絡は「確認」ではなく「新しい軽い話題」で入る',
+        '「自分のせいかも」と思った時こそ、一度離れて冷静になる',
+      ],
+      try: [
+        '話題を探すのをやめて「状況ひと言＋軽い自己開示」だけ出す',
+        '質問する前に「共感の先出し」を入れて温度を足す',
+        '会話を終わらせる勇気を持つ（余韻で勝つ）',
+      ],
+    },
+    calmMessage: '素っ気ない返信は、あなたの価値の評価ではなく、相手のコンディションの問題であることがほとんど。「答えやすい形」を渡すだけで空気は変わります。',
+    noteRec: {
+      boring: {
+        note1: { title: '会話テンプレ大全', desc: '反応が薄い時の「角度替え3連」テンプレ', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      },
+      angry: {
+        note2: { title: '沼らせ設計図', desc: '「否定されたくないエンジン」の構造と止め方', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      try: {
+        note1: { title: '会話テンプレ大全', desc: '面接化を止める4ステップ設計', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      },
+      default: {
+        note1: { title: '会話テンプレ大全', desc: '受け渡しの型と温度の足し方', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      }
+    }
+  },
+
+  'after_date_silence': {
+    baseLevel: 50,
+    q1Weights: { sameday: -15, nextday: 0, days: 15 },
+    q2Weights: { worry: 10, chase: 25, plan: 15 },
+    analysis: {
+      worry: 'デート後の不安は自然な感情です。ただし「楽しくなかったかな」という解釈は<strong>あなたの不安が作った仮説</strong>であって、事実ではありません。相手も同じように「どうだったかな」と考えているかもしれません。',
+      chase: '「ありがとう」の後にさらに送りたくなる衝動は、<strong>相手の反応で自分の安心を取りに行く行為</strong>です。追加の1通は、あなたの不安は減りますが、相手にとっては「返さなきゃいけない圧」になりやすい。',
+      plan: 'すぐ次を確定させたい気持ちの裏には<strong>「確定しないと不安」</strong>があります。でも、余白がない関係は相手の主体性を奪います。相手が「自分で会いたいと思った」感覚こそが、沼の入口です。',
+    },
+    ngActions: {
+      worry: [
+        '「今日楽しかった？」と直球で感想を聞く（評価を求める圧になる）',
+        '相手の反応を何度も思い返して自己採点する',
+        '友人に「どう思う？」と聞いて余計に混乱する',
+      ],
+      chase: [
+        'お礼LINEの後にさらに追加メッセージを送る',
+        '写真や動画を送って会話を引き延ばす',
+        '「次いつ会える？」と即座に確認する',
+      ],
+      plan: [
+        'デート当日〜翌日に次のデートを決めようとする',
+        '「〇日と△日どっちが空いてる？」と選択を迫る',
+        '相手が曖昧な返事をした時にさらに押す',
+      ],
+    },
+    okActions: {
+      worry: [
+        '「今日ありがとう、楽しかった」の1通で止める（感想は求めない）',
+        '翌日以降に、デート中の話題を拾った軽い1通を送る',
+        '自分も楽しかったなら、それだけで十分。相手の評価は相手のもの',
+      ],
+      chase: [
+        'お礼LINEは1通で完結させる。追加は送らない',
+        '次の連絡は翌日以降。内容は「思い出し系」（あの店よかったね等）',
+        '「送りたい」と思ったらメモに書いて、翌朝見返してから判断する',
+      ],
+      plan: [
+        '次の約束は相手のテンションが上がったタイミングで自然に出す',
+        '伏線だけ置く：「〇〇の話、今度もっと聞きたい」（確定しない）',
+        '相手が「また行きたい」と言うまで待つ余裕を持つ',
+      ],
+    },
+    calmMessage: 'デート後の沈黙は「失敗」ではなく「余韻」です。あなたが追わなかった時間が、相手の中で「また会いたい」を育てます。',
+    noteRec: {
+      worry: {
+        note2: { title: '沼らせ設計図', desc: 'Day5：デート後の余韻LINEテンプレ', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      chase: {
+        note2: { title: '沼らせ設計図', desc: 'Day1：追いLINEの禁止ルールと代替行動', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      plan: {
+        note2: { title: '沼らせ設計図', desc: 'Day3：主体性を刺激する誘い方テンプレ', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+        note1: { title: '会話テンプレ大全', desc: '余韻の一文で「次」を自然発火させる方法', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      },
+      default: {
+        note2: { title: '沼らせ設計図', desc: 'Day5：デート後の締めLINE設計', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      }
+    }
+  },
+
+  'date_silence': {
+    baseLevel: 45,
+    q1Weights: { awkward: 15, flat: -5, tired: 0 },
+    q2Weights: { topic: 10, joke: 20, panic: 25 },
+    analysis: {
+      topic: '話題を必死に探すこと自体が、沈黙を「事件」にしています。沈黙は失敗ではなく<strong>余白</strong>です。話題を増やすのではなく、<strong>相手が話しやすい受け渡し</strong>に切り替えるだけで空気が変わります。',
+      joke: '無理に盛り上げようとすると、<strong>会話の盛り上げ係</strong>を自ら引き受けることになります。盛り上げは疲れるし、滑ったら余計に気まずい。ゴールは盛り上げではなく「余韻」です。',
+      panic: 'パニック状態は、<strong>「沈黙＝自分の失敗」</strong>という思い込みから来ています。今必要なのは話題ではなく、沈黙を「普通」に戻すたった一言です。',
+    },
+    ngActions: {
+      topic: [
+        '質問を連打する（面接化して空気がさらに固くなる）',
+        '自分の話を長々とする（相手が聞き役に疲れる）',
+        '話題を次々変えて落ち着きがなくなる',
+      ],
+      joke: [
+        'スベるリスクの高い冗談を無理に言う',
+        'テンションを上げて空気を変えようとする（不自然さが出る）',
+        '相手のリアクションを求めるような話し方になる',
+      ],
+      panic: [
+        '焦って意味のない質問を投げる',
+        '「何か話してよ」と相手に丸投げする',
+        'スマホを出して逃げる',
+      ],
+    },
+    okActions: {
+      topic: [
+        '「状況ひと言」で入口を作る：目の前の空間・食べ物・天気を使う',
+        '質問の前に「共感の先出し」を置いて温度を足す',
+        '二択のゆるい質問を渡す（「甘いもの派？しょっぱいもの派？」等）',
+      ],
+      joke: [
+        '盛り上げをやめて、目の前のことに集中する',
+        '「なんか落ち着くね」と沈黙を肯定する一言を出す',
+        '短い自己開示で安心を作る（「俺こういう静かな感じ好きかも」）',
+      ],
+      panic: [
+        '救済フレーズを使う：「……（3秒）いや、なんかこの間がいいね」',
+        '深呼吸して、周りを見る。目に入ったものを一つ言うだけでいい',
+        '「ちょっとトイレ行ってくる」で物理的にリセットしてもOK',
+      ],
+    },
+    calmMessage: '会話のゴールは盛り上げじゃなく「余韻」。沈黙のあとに残るのは「気まずさ」ではなく「一緒にいて楽だった」という記憶です。',
+    noteRec: {
+      topic: {
+        note1: { title: '会話テンプレ大全', desc: '4ステップ設計：状況ひと言→自己開示→ネタ渡し→深掘り', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      },
+      joke: {
+        note1: { title: '会話テンプレ大全', desc: '盛り上げに頼らない「余韻の一文」テンプレ', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      },
+      panic: {
+        note1: { title: '会話テンプレ大全', desc: '沈黙を余白にする救済フレーズ3選', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      },
+      default: {
+        note1: { title: '会話テンプレ大全', desc: '場面別の沈黙対策テンプレ', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      }
+    }
+  },
+
+  'rejected_invite': {
+    baseLevel: 50,
+    q1Weights: { busy: -5, vague: 10, ignore: 20 },
+    q2Weights: { retry: 10, confirm: 25, give_up: 5 },
+    analysis: {
+      retry: '別日程で再アタックしたくなる気持ちは分かります。ただし<strong>断られた直後の再誘い</strong>は、相手にとっては「断りを受け入れてもらえなかった」と感じやすく、圧になります。間を空けることが最優先です。',
+      confirm: '「脈があるか確認したい」の裏にあるのは<strong>「否定されたくない」エンジン</strong>です。確認行為は安心を得るためのものですが、相手にとっては「重い」か「面倒」にしかなりません。脈は確認するものではなく、環境を整えた結果として相手から出てくるものです。',
+      give_up: '1回断られただけで「もうダメ」と思うのは、拒絶を<strong>自己否定に変換している</strong>サインです。断られた＝あなたが否定されたのではなく、タイミングや条件が合わなかっただけの可能性が高いです。',
+    },
+    ngActions: {
+      retry: [
+        '断られた当日〜翌日に別の日程を提案する',
+        '「じゃあいつなら空いてる？」と相手に決定を迫る',
+        '3回以上連続で誘う（圧が蓄積する）',
+      ],
+      confirm: [
+        '「俺のこと好き？」「気になる人いる？」と直球で聞く',
+        '態度の変化を細かくチェックして脈診断する',
+        '友人経由で探りを入れる',
+      ],
+      give_up: [
+        '自暴自棄で「もういいや」と突然連絡を断つ',
+        '「どうせ俺なんか」と自己否定のループに入る',
+        '別の相手に即座に切り替えて同じパターンを繰り返す',
+      ],
+    },
+    okActions: {
+      retry: [
+        '1〜2週間空けてから、別の文脈で軽く連絡する',
+        '次の誘いは「二択＋断りやすい空気」で渡す',
+        '「断っても関係が壊れない空気」を先に作ることが最優先',
+      ],
+      confirm: [
+        '確認をやめて、普段の会話の温度を上げることに集中する',
+        '脈を探るのではなく、相手が安心する環境を整える',
+        '自分の予定を充実させて「便利な男」から距離を取る',
+      ],
+      give_up: [
+        '「1回の断り＝終了」ではないと認識する',
+        '断られた理由を考えるより、次に会った時の空気を設計する',
+        '自分の時間を充実させて、希少性を自然に作る',
+      ],
+    },
+    calmMessage: '断られることは、あなたの価値の否定ではありません。相手が「自分で選べる状態」を守ることが、結果的に相手を動かす最短ルートです。',
+    noteRec: {
+      retry: {
+        note2: { title: '沼らせ設計図', desc: 'Day3：主体性を刺激する誘い方テンプレ', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      confirm: {
+        note2: { title: '沼らせ設計図', desc: '「否定されたくないエンジン」の構造理解', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      give_up: {
+        note2: { title: '沼らせ設計図', desc: '拒絶＝自己否定の変換を止める方法', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+        note1: { title: '会話テンプレ大全', desc: '切り返しモード：拒否を無傷で抜ける技術', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      },
+      default: {
+        note2: { title: '沼らせ設計図', desc: 'Day3：断られても壊れない誘い方', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      }
+    }
+  },
+
+  'sns_anxiety': {
+    baseLevel: 40,
+    q1Weights: { fun: -5, male: 20, active: 15 },
+    q2Weights: { scroll: 15, compare: 10, contact: 25 },
+    analysis: {
+      scroll: 'SNSを何度も見に行く行為は、<strong>不安の確認行動</strong>です。見れば見るほど不安は増えます。あなたが見ているのは「相手の日常」ではなく「自分の不安の投影」です。',
+      compare: '相手の楽しそうな姿と自分を比較するのは、<strong>相手の反応＝自分の価値</strong>という変換が起きているサインです。相手が楽しい時間を過ごしていることと、あなたへの気持ちは別の話です。',
+      contact: 'SNSの投稿に反応してDMやLINEを送る行為は、<strong>「見てるよ」という監視感</strong>を相手に与えやすいです。相手の自由領域を侵食する圧になります。',
+    },
+    ngActions: {
+      scroll: [
+        '相手のSNSを何度もリロードして更新を確認する',
+        'ストーリーの閲覧者リストで自分の位置を気にする',
+        '「いいね」の数や他の人のコメントを分析する',
+      ],
+      compare: [
+        '「自分といる時より楽しそう」と解釈する',
+        '自分も対抗して充実アピールの投稿をする',
+        '「俺との時間はつまんないのかな」と聞く',
+      ],
+      contact: [
+        'SNSの投稿に即レスでコメントやDMを送る',
+        '「楽しそうだね」「誰と行ったの？」と探りを入れる',
+        'SNSで見た情報をLINEの話題に持ち出す',
+      ],
+    },
+    okActions: {
+      scroll: [
+        '相手のSNSを見る回数を1日1回に制限する（またはミュートにする）',
+        '見たくなったら代わりに自分の予定や趣味に手を出す',
+        '「確認しても安心は手に入らない」と認識する',
+      ],
+      compare: [
+        '「相手が楽しいのは良いこと」と切り替える練習をする',
+        '自分の時間を充実させることに集中する',
+        '比較は事実ではなく不安の解釈だと理解する',
+      ],
+      contact: [
+        'SNSの内容には触れず、次に会った時の話題にストックする',
+        '連絡は「SNSきっかけ」ではなく「自分の日常きっかけ」で送る',
+        '相手の自由領域を守ることが、安心スイッチをONにする',
+      ],
+    },
+    calmMessage: 'SNSはハイライトリールです。相手の日常のすべてではない。あなたが相手のSNSから離れた時間が、自分の希少性を作る時間になります。',
+    noteRec: {
+      scroll: {
+        note2: { title: '沼らせ設計図', desc: '希少性の作り方：自分の時間を守る姿勢', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      compare: {
+        note2: { title: '沼らせ設計図', desc: '「相手の反応＝自分の価値」の変換を止める', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      contact: {
+        note2: { title: '沼らせ設計図', desc: 'スイッチ③：相手の主体性を守る距離感', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+        note1: { title: '会話テンプレ大全', desc: '自然な話題の作り方（状況ひと言の型）', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      },
+      default: {
+        note2: { title: '沼らせ設計図', desc: '不安の消火活動をやめる方法', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      }
+    }
+  },
+
+  'other_male': {
+    baseLevel: 55,
+    q1Weights: { mention: -10, hang: 10, guess: 5 },
+    q2Weights: { ask: 25, show: 20, withdraw: 0 },
+    analysis: {
+      ask: '「誰？」「何の関係？」と聞きたくなる衝動は、<strong>安心の取り立て</strong>です。確認しても安心は一瞬しか持ちません。しかも相手にとっては「束縛の予兆」に感じやすく、安心スイッチが切れるリスクがあります。',
+      show: '自分のほうが上だとアピールしたくなるのは、<strong>競争モード</strong>に入っているサインです。恋愛は競争ではなく環境づくり。相手が「この人といたい」と自分で思う状態を作ることが本質です。',
+      withdraw: '身を引こうとする前に、一つ確認してください。それは<strong>戦略的な判断</strong>ですか？ それとも<strong>傷つきたくないからの逃避</strong>ですか？ 後者なら、引いても同じパターンが繰り返されます。',
+    },
+    ngActions: {
+      ask: [
+        '「誰と遊んでたの？」「あの人誰？」と詰問する',
+        '相手の交友関係を調べようとする',
+        '嫉妬していることを匂わせて反応を見る',
+      ],
+      show: [
+        '自分の優位性をアピールする（収入・経験・スペック等）',
+        '他の男を下げる発言をする',
+        '急にデートの頻度を上げて存在感を出そうとする',
+      ],
+      withdraw: [
+        '何も言わず急に連絡を減らす（相手は理由が分からず混乱する）',
+        '「もう無理かも」と自己完結する',
+        '他の男がいる前提で全てを悲観的に解釈する',
+      ],
+    },
+    okActions: {
+      ask: [
+        '聞きたくなったら「これは安心の取り立てだ」と認識する',
+        '今の関係性で自分がコントロールできることだけに集中する',
+        '相手の交友関係は相手の自由領域だと理解する',
+      ],
+      show: [
+        'アピールではなく「一緒にいる時の空気」で勝負する',
+        '相手の話を受け止めて、成長予感のある返しをする',
+        '自分の魅力は比較ではなく一貫性で伝わると知る',
+      ],
+      withdraw: [
+        '引く前に「今の情報だけで結論を出していないか？」と自問する',
+        '不確かな推測で動くのではなく、普段通りの接し方を続ける',
+        '自分の生活の充実度を上げることに集中する',
+      ],
+    },
+    calmMessage: '他の男の影が見えた時こそ、あなたが試されているのは「崩れないかどうか」です。崩れない男は、それだけで安心を出せる。安心は恋愛の最強スイッチです。',
+    noteRec: {
+      ask: {
+        note2: { title: '沼らせ設計図', desc: 'スイッチ①：情緒の安定が安心を作る', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      show: {
+        note2: { title: '沼らせ設計図', desc: 'スイッチ⑤：成長予感で差をつける方法', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      withdraw: {
+        note2: { title: '沼らせ設計図', desc: '希少性＝忙しいアピではなく自分の時間を大事にすること', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      default: {
+        note2: { title: '沼らせ設計図', desc: '崩れない土台の作り方', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      }
+    }
+  },
+
+  'one_sided': {
+    baseLevel: 45,
+    q1Weights: { recent: -5, while: 5, always: 15 },
+    q2Weights: { test: 5, more: 20, tired: 0 },
+    analysis: {
+      test: '「送らなかったらどうなるか」を試したくなる気持ちは分かります。ただし、これは<strong>駆け引き</strong>であり、不安の裏返しです。試した結果、連絡が来なかった時にさらに傷つくリスクがあります。必要なのは「試す」ではなく「自分の時間を充実させた結果、自然に連絡頻度が変わる」状態です。',
+      more: 'もっと頑張るべきだと思うのは<strong>「尽くせば報われる」という幻想</strong>です。連絡の頻度を上げれば上げるほど、あなたの希少性は下がり、相手にとっては「いつでもいる便利な人」になりやすい。優しさに境界線がないと、便利枠から抜けられません。',
+      tired: '疲れているのは、あなたが<strong>「相手の分もエンジンをかけている」</strong>からです。本来、会話は双方がエンジンを出し合うもの。一方通行が続くなら、一度エンジンを緩めて、相手が動く余白を作ることが大事です。',
+    },
+    ngActions: {
+      test: [
+        '「もう連絡しない」と決めて、相手の反応を監視する',
+        '連絡が来るか来ないかで相手の気持ちを判定する',
+        '相手が連絡してこなかったことを後で責める',
+      ],
+      more: [
+        '毎日の「おはよう」「おやすみ」LINEを習慣化する',
+        '相手の投稿に毎回反応する',
+        '返信が来る前に次のメッセージを送る',
+      ],
+      tired: [
+        '疲れた勢いで「いつも俺からだよね」と本音をぶつける',
+        '急に連絡を断って相手を困惑させる',
+        '「もうどうでもいい」と自暴自棄になる',
+      ],
+    },
+    okActions: {
+      test: [
+        '「試す」のではなく「自分の時間を優先する」に目的を変える',
+        '連絡頻度を自然に落とす（無視ではなく、自分の予定を増やす結果として）',
+        '相手発の連絡が来たら、温かく普通に返す',
+      ],
+      more: [
+        '連絡頻度を3割減らす。減らした分を自分の趣味や予定に使う',
+        '「送らない」のではなく「送る時の質を上げる」に切り替える',
+        '1通の中に余韻を入れる（全部言い切らない）',
+      ],
+      tired: [
+        '一方通行の疲れは正常な感覚。自分を責めない',
+        '連絡のペースを自分基準に戻す（相手に合わせすぎない）',
+        '会話を通じて「安心＋余韻」を設計し、相手の主体性を引き出す',
+      ],
+    },
+    calmMessage: '一方通行の恋愛で疲れるのは当然です。でも、あなたが少し引いた時にできる余白こそが、相手の「会いたい」を育てる土壌になります。',
+    noteRec: {
+      test: {
+        note2: { title: '沼らせ設計図', desc: 'スイッチ④：希少性を自然に作る姿勢', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      more: {
+        note2: { title: '沼らせ設計図', desc: 'Day4：境界線を魅力に変える方法', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+        note1: { title: '会話テンプレ大全', desc: '余韻で勝つ：会話の締め方テンプレ', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      },
+      tired: {
+        note2: { title: '沼らせ設計図', desc: 'スイッチ③：相手の主体性を育てる余白設計', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      default: {
+        note2: { title: '沼らせ設計図', desc: '追わないのに選ばれる構造の作り方', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      }
+    }
+  },
+
+  'nice_guy': {
+    baseLevel: 50,
+    q1Weights: { direct: 5, thanks: 10, compare: 15 },
+    q2Weights: { more_kind: 20, confess: 15, change: 5 },
+    analysis: {
+      more_kind: '「もっと優しくすれば変わる」は、<strong>「尽くし＝価値証明」</strong>のループです。尽くすこと自体は悪ではありませんが、動機が「嫌われないため」になっている優しさは、相手にとって「受け取りづらい重さ」になります。あなたが変えるべきは優しさの量ではなく、優しさに境界線を入れることです。',
+      confess: '「早めに告白して決着つけたい」の裏には<strong>「この不確定状態に耐えられない」</strong>という不安があります。告白は悪いことではありませんが、相手の中に「会いたい」が育つ前に決着を迫ると、相手は「応えなきゃいけない圧」を感じます。',
+      change: '「何か変えなきゃ」と思えていること自体が前進です。ただし、変えるべきは<strong>性格やキャラではなく「構造」</strong>です。あなたの優しさは武器です。その武器の使い方を変えるだけで、結果は大きく変わります。',
+    },
+    ngActions: {
+      more_kind: [
+        '相手の要望を全部受け入れる（自己放棄）',
+        '毎回奢る・送迎する・相談役を引き受け続ける',
+        '「いい人」を維持するために自分の意見を言わない',
+      ],
+      confess: [
+        '相手のテンションが低い時に勢いで告白する',
+        '「好きだけどどう思ってる？」と感情の確認を迫る',
+        'LINEで長文の告白を送る',
+      ],
+      change: [
+        '急にキャラを変えて冷たくする（不自然さが出る）',
+        'モテテクの情報を大量に仕入れてチグハグになる',
+        '自分を否定して「ダメな部分を直す」思考に入る',
+      ],
+    },
+    okActions: {
+      more_kind: [
+        '優しさに境界線を入れる：「できること」と「やりすぎなこと」を分ける',
+        '「NO」を言う練習をする（断っても嫌われないと体感する）',
+        '自分の意見・好みを小さく出す（短い自己開示）',
+      ],
+      confess: [
+        '告白の前に「安心＋余韻＋主体性」の土台を整える',
+        '相手の「会いたい」が向こう発で出てくるまで待つ',
+        '今の関係を楽しむことに集中して、告白のタイミングは空気で判断する',
+      ],
+      change: [
+        '性格を変えるのではなく「会話の設計」を変える',
+        '4ステップ設計で会話の型を身につける',
+        '今の優しさを「安心を作る武器」として使い方を学ぶ',
+      ],
+    },
+    calmMessage: '「いい人」は弱点ではなく、使い方次第で最強の武器になります。問題は優しさそのものではなく、優しさに境界線がないこと。境界線が入った瞬間、あなたの優しさは「便利」から「価値」に変わります。',
+    noteRec: {
+      more_kind: {
+        note2: { title: '沼らせ設計図', desc: 'Day4：境界線を魅力に変えるテンプレ', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      confess: {
+        note2: { title: '沼らせ設計図', desc: 'Day5：相手の「会いたい」を自然発火させる', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      change: {
+        note1: { title: '会話テンプレ大全', desc: '4ステップ設計：会話の構造を変えるだけで空気が変わる', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+        note2: { title: '沼らせ設計図', desc: 'いい人止まりを卒業する5日間プログラム', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      default: {
+        note2: { title: '沼らせ設計図', desc: '尽くし型の優しさを武器に変える方法', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      }
+    }
+  },
+
+  'tension_drop': {
+    baseLevel: 45,
+    q1Weights: { mid_talk: 10, after_topic: 15, next_day: 5 },
+    q2Weights: { replay: 10, fix: 25, freeze: 5 },
+    analysis: {
+      replay: '何がまずかったか頭の中でリプレイするのは、<strong>自分を裁判にかけている</strong>状態です。でも多くの場合、相手のテンションが下がった原因はあなたではなく、相手自身のコンディション（疲れ・ストレス・体調）であることがほとんどです。',
+      fix: 'フォローのメッセージを送りたくなるのは<strong>「壊れたかもしれない関係を修復したい」</strong>という不安からです。でも、壊れていない関係をフォローしようとすると、逆に「重い」印象を与えます。何もなかったかのように次に進むのが最善です。',
+      freeze: '怖くて動けない状態は、実は<strong>最も安全な選択</strong>をしています。焦って何かを送るより、動かないほうがダメージは少ない。あとは「動かない」を「自分の時間に集中する」に変換するだけです。',
+    },
+    ngActions: {
+      replay: [
+        '会話を1つ1つ思い返して「あの発言がまずかった」と自己批判する',
+        '相手の表情や声のトーンを過剰に分析する',
+        '「何がダメだったか教えて」と相手に聞く',
+      ],
+      fix: [
+        '「さっきは変なこと言ってごめん」と先回りで謝る',
+        '機嫌を取るようなメッセージを送る',
+        '「怒ってる？」「なんか変だった？」と確認する',
+      ],
+      freeze: [
+        '何日も連絡せず、自然消滅のように見せてしまう',
+        '「もう嫌われた」と断定して行動をやめる',
+        '不安を他の人にぶつけて発散しようとする',
+      ],
+    },
+    okActions: {
+      replay: [
+        'リプレイを止めて、「相手の事情かもしれない」と別の可能性を認める',
+        '反省するなら1つだけ。それ以上は自己攻撃になる',
+        '次の連絡は「新しい話題」で普通に入る',
+      ],
+      fix: [
+        '何もなかったかのように、次の連絡は普通のテンションで送る',
+        'フォローではなく「余韻が残る1通」に切り替える',
+        '空気が変わった原因は自分だけではないと理解する',
+      ],
+      freeze: [
+        '動けないなら動かなくていい。それは安全な判断',
+        '翌日〜2日後に、軽い1通だけ送れば十分',
+        '「凍っている自分」を責めない。回復してから動く',
+      ],
+    },
+    calmMessage: '相手のテンションの変化は、多くの場合あなたのせいではありません。崩れずに普通でいられる男は、それだけで安心を出せます。何もしないことが最善の行動である場面は、恋愛では意外と多いです。',
+    noteRec: {
+      replay: {
+        note2: { title: '沼らせ設計図', desc: '「否定されたくないエンジン」の止め方', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      },
+      fix: {
+        note2: { title: '沼らせ設計図', desc: 'Day1：情緒の安定＝安心を作る行動設計', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+        note1: { title: '会話テンプレ大全', desc: '切り返しモード：空気が変わった時のリカバリ術', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      },
+      freeze: {
+        note1: { title: '会話テンプレ大全', desc: '救済フレーズ：気まずさを消す一言', url: 'https://note.com/asuka_renai/n/nef26e5af640d?app_launch=false' },
+      },
+      default: {
+        note2: { title: '沼らせ設計図', desc: 'スイッチ①：安心を作る一貫性の設計', url: 'https://note.com/asuka_renai/n/nd29b946b2746' },
+      }
+    }
+  },
+};
+
+
+// ==================== STATE ====================
+
+let selectedSituation = null;
+let selectedQ1 = null;
+let selectedQ2 = null;
+
+// ==================== INIT ====================
+
+function init() {
+  const grid = document.getElementById('situationGrid');
+  grid.innerHTML = '';
+  situations.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'option-card';
+    card.onclick = () => selectSituation(s.id, card);
+    card.innerHTML = `
+      <div class="option-icon">${s.icon}</div>
+      <div class="option-text">
+        <h3>${s.title}</h3>
+        <p>${s.desc}</p>
+      </div>
+      <div class="option-check"></div>
+    `;
+    grid.appendChild(card);
+  });
 }
 
-// ══════════════════════════════════════════════
-//  PICK & RENDER RESULT
-// ══════════════════════════════════════════════
-function pick(id) {
-  current = SITUATIONS.find(s => s.id === id);
-  renderResult();
-  go('screen-result');
-  setTimeout(() => {
-    document.getElementById('res-meter').style.width = current.pct + '%';
-  }, 200);
+function selectSituation(id, card) {
+  selectedSituation = id;
+  document.querySelectorAll('#situationGrid .option-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  document.getElementById('toStep2Btn').disabled = false;
 }
 
-function renderResult() {
-  const s = current;
+function goToStep2() {
+  if (!selectedSituation) return;
 
-  document.getElementById('res-title').textContent = s.name;
+  const sit = situations.find(s => s.id === selectedSituation);
 
-  // Meter
-  const meter = document.getElementById('res-meter');
-  meter.style.width = '0%';
-  meter.style.background = LEVEL_COLOR[s.level];
+  selectedQ1 = null;
+  selectedQ2 = null;
+  document.getElementById('toResultBtn').disabled = true;
 
-  const lvText = document.getElementById('res-level-text');
-  lvText.textContent = LEVEL_TEXT[s.level];
-  lvText.style.color = LEVEL_COLOR[s.level];
+  document.getElementById('subQ1Label').textContent = sit.subQ1.label;
+  const q1Grid = document.getElementById('subQ1Grid');
+  q1Grid.innerHTML = '';
+  sit.subQ1.options.forEach(opt => {
+    const div = document.createElement('div');
+    div.className = 'sub-option';
+    div.onclick = () => selectSubQ(1, opt.id, div);
+    div.innerHTML = `<div class="sub-option-radio"></div><span>${opt.text}</span>`;
+    q1Grid.appendChild(div);
+  });
 
-  document.getElementById('res-badge').innerHTML =
-    `<span class="badge badge-${s.level}">${s.levelLabel}</span>`;
+  document.getElementById('subQ2Label').textContent = sit.subQ2.label;
+  const q2Grid = document.getElementById('subQ2Grid');
+  q2Grid.innerHTML = '';
+  sit.subQ2.options.forEach(opt => {
+    const div = document.createElement('div');
+    div.className = 'sub-option';
+    div.onclick = () => selectSubQ(2, opt.id, div);
+    div.innerHTML = `<div class="sub-option-radio"></div><span>${opt.text}</span>`;
+    q2Grid.appendChild(div);
+  });
 
-  document.getElementById('res-anxiety').textContent = s.anxiety;
-
-  document.getElementById('res-ng').innerHTML  = items(s.ng);
-  document.getElementById('res-alt').innerHTML = items(s.alt);
-
-  document.getElementById('res-quote').textContent = s.quote;
-
-  const logBtn = document.getElementById('btn-log');
-  logBtn.textContent = 'ログに記録する';
-  logBtn.disabled = false;
+  document.getElementById('step1').classList.remove('active');
+  document.getElementById('step2').classList.add('active');
+  updateProgress(2);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function items(arr) {
-  return arr.map(i => `
-    <div class="action-item">
-      <span class="action-icon">${i.icon}</span>
-      <span class="action-text">${i.text}</span>
-    </div>
-  `).join('');
+function selectSubQ(qNum, id, el) {
+  if (qNum === 1) {
+    selectedQ1 = id;
+    document.querySelectorAll('#subQ1Grid .sub-option').forEach(e => e.classList.remove('selected'));
+  } else {
+    selectedQ2 = id;
+    document.querySelectorAll('#subQ2Grid .sub-option').forEach(e => e.classList.remove('selected'));
+  }
+  el.classList.add('selected');
+
+  if (selectedQ1 && selectedQ2) {
+    document.getElementById('toResultBtn').disabled = false;
+  }
 }
 
-// ══════════════════════════════════════════════
-//  LOG
-// ══════════════════════════════════════════════
-function getLog() {
-  try { return JSON.parse(localStorage.getItem('fuka_log') || '[]'); }
-  catch { return []; }
-}
-function saveLog(arr) { localStorage.setItem('fuka_log', JSON.stringify(arr)); }
-
-function logEntry() {
-  if (!current) return;
-  const entry = {
-    id: Date.now(),
-    sitId:     current.id,
-    sitName:   current.name,
-    level:     current.level,
-    levelLabel: current.levelLabel,
-    ts: new Date().toISOString()
-  };
-  const log = getLog();
-  log.unshift(entry);
-  saveLog(log);
-
-  const btn = document.getElementById('btn-log');
-  btn.textContent = '✓ 記録しました';
-  btn.disabled = true;
-  toast('ログに記録しました');
+function goBackToStep1() {
+  document.getElementById('step2').classList.remove('active');
+  document.getElementById('step1').classList.add('active');
+  updateProgress(1);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function renderLog() {
-  const log = getLog();
-  const el = document.getElementById('log-content');
+function showResult() {
+  if (!selectedSituation || !selectedQ1 || !selectedQ2) return;
 
-  if (!log.length) {
-    el.innerHTML = `
-      <div class="log-empty">
-        <div class="log-empty-icon">📋</div>
-        <p class="log-empty-text">まだ記録がありません。<br>チェックを終えたらログに残しましょう。</p>
-      </div>`;
-    return;
+  const result = getResult(selectedSituation, selectedQ1, selectedQ2);
+  if (!result) return;
+
+  const sit = situations.find(s => s.id === selectedSituation);
+
+  let levelClass, levelLabel, levelColor, levelColorRGB;
+  if (result.level <= 30) {
+    levelClass = 'level-low'; levelLabel = '落ち着いてる'; levelColor = '#30d158'; levelColorRGB = '48, 209, 88';
+  } else if (result.level <= 55) {
+    levelClass = 'level-medium'; levelLabel = '不安が芽を出し始めてる'; levelColor = '#ffd60a'; levelColorRGB = '255, 214, 10';
+  } else if (result.level <= 75) {
+    levelClass = 'level-high'; levelLabel = '発火寸前'; levelColor = '#ff6b35'; levelColorRGB = '255, 107, 53';
+  } else {
+    levelClass = 'level-critical'; levelLabel = '今すぐ手を止めて'; levelColor = '#ff2d55'; levelColorRGB = '255, 45, 85';
   }
 
-  // pattern count
-  const cnt = {};
-  log.forEach(e => { cnt[e.sitName] = (cnt[e.sitName] || 0) + 1; });
-  const patterns = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+  let ngHtml = result.ngActions.map(a =>
+    `<div class="action-item"><span class="action-badge badge-ng">NG</span><span class="action-text">${a}</span></div>`
+  ).join('');
 
-  const statsHTML = `
-    <div class="log-stats">
-      <p class="log-stats-title">📊 発火パターン分析</p>
-      ${patterns.map(([n, c]) => `
-        <div class="pattern-row">
-          <span class="pattern-name">${n}</span>
-          <span class="pattern-count">${c}回</span>
+  let okHtml = result.okActions.map(a =>
+    `<div class="action-item"><span class="action-badge badge-ok">OK</span><span class="action-text">${a}</span></div>`
+  ).join('');
+
+  let noteLinksHtml = '';
+  const rec = result.noteRec;
+  if (rec.note1) {
+    noteLinksHtml += `
+      <a href="${rec.note1.url}" target="_blank" rel="noopener" class="note-link">
+        <span class="note-link-icon">📖</span>
+        <div class="note-link-text">
+          <h4>${rec.note1.title}</h4>
+          <p>${rec.note1.desc}</p>
         </div>
-      `).join('')}
-    </div>`;
-
-  const listHTML = `
-    <div class="log-list">
-      ${log.map(e => `
-        <div class="log-item">
-          <div class="log-item-top">
-            <span class="log-item-date">${fmtDate(e.ts)}</span>
-            <span class="badge badge-${e.level}">${e.levelLabel}</span>
-          </div>
-          <div class="log-item-name">${e.sitName}</div>
+        <span class="note-link-arrow">→</span>
+      </a>`;
+  }
+  if (rec.note2) {
+    noteLinksHtml += `
+      <a href="${rec.note2.url}" target="_blank" rel="noopener" class="note-link">
+        <span class="note-link-icon">📘</span>
+        <div class="note-link-text">
+          <h4>${rec.note2.title}</h4>
+          <p>${rec.note2.desc}</p>
         </div>
-      `).join('')}
-    </div>`;
+        <span class="note-link-arrow">→</span>
+      </a>`;
+  }
 
-  el.innerHTML = statsHTML + listHTML +
-    `<button class="btn btn-outline" onclick="clearLog()">ログをクリア</button>`;
+  const html = `
+    <div class="result-container">
+      <div class="meter-card ${levelClass} fade-in-up delay-1">
+        <div class="meter-label">不安発火レベル</div>
+        <div class="meter-gauge">
+          <svg class="meter-svg" viewBox="0 0 180 100">
+            <path class="meter-bg" d="M 20 90 A 70 70 0 0 1 160 90" />
+            <path class="meter-fill" id="meterFill" d="M 20 90 A 70 70 0 0 1 160 90"
+              stroke="${levelColor}"
+              style="stroke-dasharray: 220; stroke-dashoffset: 220;
+                     filter: drop-shadow(0 0 8px rgba(${levelColorRGB}, 0.5));" />
+          </svg>
+          <div class="meter-value" id="meterValue" style="color: ${levelColor};">0<span> /100</span></div>
+        </div>
+        <div class="meter-status" style="color: ${levelColor};">${levelLabel}</div>
+        <div class="meter-description">状況：${sit.title}</div>
+      </div>
+
+      <div class="result-card card-warning fade-in-up delay-2">
+        <div class="result-card-header">
+          <span class="result-card-icon">🧠</span>
+          <span class="result-card-title">今あなたに起きていること</span>
+        </div>
+        <div class="result-card-body">${result.analysis}</div>
+      </div>
+
+      <div class="result-card card-danger fade-in-up delay-3">
+        <div class="result-card-header">
+          <span class="result-card-icon">🚫</span>
+          <span class="result-card-title">今やると事故る行動</span>
+        </div>
+        <div class="result-card-body">${ngHtml}</div>
+      </div>
+
+      <div class="result-card card-success fade-in-up delay-4">
+        <div class="result-card-header">
+          <span class="result-card-icon">✅</span>
+          <span class="result-card-title">代わりにやるべきこと</span>
+        </div>
+        <div class="result-card-body">${okHtml}</div>
+      </div>
+
+      <div class="calm-box fade-in-up delay-5">
+        <p>${result.calmMessage}</p>
+        <span class="calm-quote">── 崩れないあなたが、相手の安心になる。</span>
+      </div>
+
+      ${noteLinksHtml ? `
+      <div class="result-card card-accent fade-in-up delay-6">
+        <div class="result-card-header">
+          <span class="result-card-icon">📚</span>
+          <span class="result-card-title">さらに深く学ぶ</span>
+        </div>
+        <div class="result-card-body">
+          <p style="margin-bottom: 12px;">今の状態に効くnoteの該当箇所はこちらです。</p>
+          <div class="note-links">${noteLinksHtml}</div>
+        </div>
+      </div>` : ''}
+
+      <div class="restart-section fade-in-up delay-7">
+        <button class="btn-restart" onclick="restart()">🔄 もう一度チェックする</button>
+      </div>
+
+      <div class="disclaimer">
+        ※ このチェッカーは恋愛行動のセルフチェックツールです。<br>
+        結果はあくまで目安としてお使いください。
+      </div>
+    </div>
+  `;
+
+  document.getElementById('resultContent').innerHTML = html;
+
+  document.getElementById('step2').classList.remove('active');
+  document.getElementById('step3').classList.add('active');
+  document.getElementById('progressContainer').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  setTimeout(() => {
+    const fill = document.getElementById('meterFill');
+    const offset = 220 - (220 * result.level / 100);
+    fill.style.strokeDashoffset = offset;
+    animateValue('meterValue', 0, result.level, 1500, levelColor);
+  }, 400);
 }
 
-function clearLog() {
-  if (!confirm('すべてのログを削除しますか？')) return;
-  localStorage.removeItem('fuka_log');
-  renderLog();
-  toast('ログをクリアしました');
+function animateValue(elementId, start, end, duration, color) {
+  const el = document.getElementById(elementId);
+  const startTime = performance.now();
+
+  function update(currentTime) {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = Math.round(start + (end - start) * eased);
+    el.innerHTML = `${current}<span> /100</span>`;
+    el.style.color = color;
+
+    if (progress < 1) {
+      requestAnimationFrame(update);
+    }
+  }
+  requestAnimationFrame(update);
 }
 
-function fmtDate(iso) {
-  const d = new Date(iso);
-  const M = d.getMonth() + 1, D = d.getDate();
-  const h = String(d.getHours()).padStart(2,'0'), m = String(d.getMinutes()).padStart(2,'0');
-  return `${M}月${D}日 ${h}:${m}`;
+function updateProgress(step) {
+  for (let i = 1; i <= 3; i++) {
+    const s = document.getElementById(`pStep${i}`);
+    s.classList.remove('active', 'done');
+    if (i < step) s.classList.add('done');
+    else if (i === step) s.classList.add('active');
+  }
+  for (let i = 1; i <= 2; i++) {
+    const l = document.getElementById(`pLine${i}`);
+    l.classList.toggle('active', i < step);
+  }
+  document.getElementById('progressLabel').innerHTML = `STEP <span>${step}</span> / 3`;
 }
 
-// ══════════════════════════════════════════════
-//  TOAST
-// ══════════════════════════════════════════════
-let toastTimer;
-function toast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+function restart() {
+  selectedSituation = null;
+  selectedQ1 = null;
+  selectedQ2 = null;
+
+  document.getElementById('step3').classList.remove('active');
+  document.getElementById('step1').classList.add('active');
+  document.getElementById('progressContainer').style.display = '';
+  document.getElementById('toStep2Btn').disabled = true;
+  document.getElementById('resultContent').innerHTML = '';
+
+  document.querySelectorAll('#situationGrid .option-card').forEach(c => c.classList.remove('selected'));
+  updateProgress(1);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ══════════════════════════════════════════════
-//  INIT
-// ══════════════════════════════════════════════
-buildSituations();
+init();
 </script>
+
 </body>
 </html>
