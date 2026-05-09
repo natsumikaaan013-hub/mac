@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>不安発火チェッカー</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg:          #0a0e27;
+      --bg-deep:     #06091a;
+      --bg-card:     #111530;
+      --bg-card-h:   #161b3a;
+      --accent:      #4a90d9;
+      --accent-dim:  rgba(74,144,217,0.12);
+      --accent-ring: rgba(74,144,217,0.28);
+      --low:         #4a90d9;
+      --mid:         #d4a843;
+      --high:        #c0392b;
+      --green:       #27ae60;
+      --text-1:      #e8ecf4;
+      --text-2:      #8892a4;
+      --text-3:      #505a70;
+      --border:      rgba(255,255,255,0.07);
+      --r:           12px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      background: var(--bg);
+      color: var(--text-1);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* ── Screens ───────────────────────────────────── */
+    .screen {
+      display: none;
+      padding: 36px 20px 72px;
+      animation: fadeUp .3s ease both;
+    }
+    .screen.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Buttons ───────────────────────────────────── */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 17px 20px;
+      border: none;
+      border-radius: var(--r);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      cursor: pointer;
+      transition: transform .15s, opacity .15s, background .15s;
+    }
+    .btn:active { transform: scale(.97); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #5ea3e8; }
+    .btn-primary:disabled {
+      background: var(--bg-card-h);
+      color: var(--text-3);
+      cursor: default;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-2);
+      border: 1px solid var(--border);
+      font-weight: 400;
+      font-size: 14px;
+    }
+    .btn-outline:hover { border-color: rgba(255,255,255,0.2); color: var(--text-1); }
+
+    .btn-ghost {
+      display: inline-block;
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-3);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      padding: 8px 0;
+      transition: color .2s;
+    }
+    .btn-ghost:hover { color: var(--text-2); }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-3);
+      cursor: pointer;
+      padding: 0;
+      margin-bottom: 28px;
+      transition: color .2s;
+    }
+    .back-btn:hover { color: var(--text-2); }
+
+    /* ── Labels ───────────────────────────────────── */
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .screen-title {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 6px;
+    }
+
+    .screen-sub {
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.7;
+      margin-bottom: 28px;
+    }
+
+    /* ── Level badges ─────────────────────────────── */
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 100px;
+    }
+    .badge-low  { background: rgba(74,144,217,.18); color: var(--low); }
+    .badge-mid  { background: rgba(212,168,67,.18);  color: var(--mid); }
+    .badge-high { background: rgba(192,57,43,.18);   color: var(--high); }
+
+    /* ══════════════════════════════════════════════
+       SCREEN 1 — TOP
+    ══════════════════════════════════════════════ */
+    #screen-top {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+      padding: 64px 28px 80px;
+    }
+    #screen-top.active { display: flex; }
+
+    .top-brand {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 36px;
+    }
+
+    .top-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      margin-bottom: 14px;
+    }
+
+    .top-catch {
+      font-size: 38px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 20px;
+      letter-spacing: .01em;
+    }
+
+    .top-desc {
+      font-size: 14px;
+      color: var(--text-2);
+      line-height: 1.9;
+      margin-bottom: 52px;
+    }
+
+    .top-actions { display: flex; flex-direction: column; gap: 10px; }
+    .top-footer { margin-top: 20px; }
+
+    /* ══════════════════════════════════════════════
+       SCREEN 2 — SITUATION
+    ══════════════════════════════════════════════ */
+    .sit-list { display: flex; flex-direction: column; gap: 11px; }
+
+    .sit-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 17px 15px;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      font-family: inherit;
+      color: inherit;
+      transition: background .18s, border-color .18s, transform .15s;
+    }
+    .sit-card:hover  { background: var(--bg-card-h); border-color: var(--accent); }
+    .sit-card:active { transform: scale(.98); }
+
+    .sit-icon { font-size: 26px; flex-shrink: 0; width: 40px; text-align: center; }
+
+    .sit-body { flex: 1; min-width: 0; }
+    .sit-name { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+    .sit-desc { font-size: 12px; color: var(--text-2); }
+
+    /* ══════════════════════════════════════════════
+       SCREEN 3 — RESULT
+    ══════════════════════════════════════════════ */
+    .result-situation {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    /* Sections */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 18px 18px 16px;
+      margin-bottom: 12px;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      margin-bottom: 11px;
+    }
+
+    .card-body {
+      font-size: 14px;
+      color: var(--text-2);
+      line-height: 1.85;
+    }
+
+    /* Meter */
+    .meter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .meter-val {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .meter-track {
+      background: rgba(255,255,255,0.06);
+      border-radius: 100px;
+      height: 10px;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 100px;
+      width: 0;
+      transition: width .9s cubic-bezier(.4,0,.2,1);
+    }
+    .meter-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    /* NG / Alt items */
+    .action-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 11px 0;
+      border-top: 1px solid var(--border);
+    }
+    .action-item:first-child { border-top: none; padding-top: 0; }
+    .action-item:last-child  { padding-bottom: 0; }
+
+    .action-icon { font-size: 19px; flex-shrink: 0; margin-top: 1px; }
+    .action-text { font-size: 14px; color: var(--text-2); line-height: 1.75; }
+
+    /* Accent sides */
+    .card-ng  { border-left: 3px solid var(--high); }
+    .card-alt { border-left: 3px solid var(--green); }
+    .label-ng  { color: var(--high); }
+    .label-alt { color: var(--green); }
+
+    /* Quote */
+    .quote-card {
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-ring);
+      border-radius: var(--r);
+      padding: 20px 18px;
+      margin-bottom: 12px;
+    }
+    .quote-icon { font-size: 18px; margin-bottom: 10px; }
+    .quote-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-1);
+      line-height: 1.75;
+    }
+
+    .result-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+
+    /* ══════════════════════════════════════════════
+       SCREEN 4 — LOG
+    ══════════════════════════════════════════════ */
+    .log-empty {
+      text-align: center;
+      padding: 64px 0 40px;
+      color: var(--text-3);
+    }
+    .log-empty-icon { font-size: 44px; margin-bottom: 14px; }
+    .log-empty-text { font-size: 14px; line-height: 1.8; }
+
+    .log-stats {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+    .log-stats-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--text-2);
+      margin-bottom: 12px;
+    }
+    .pattern-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-2);
+      padding: 7px 0;
+      border-top: 1px solid var(--border);
+      gap: 12px;
+    }
+    .pattern-row:first-of-type { border-top: none; }
+    .pattern-name { flex: 1; min-width: 0; }
+    .pattern-count { font-weight: 700; color: var(--text-1); white-space: nowrap; }
+
+    .log-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 20px; }
+
+    .log-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px 16px;
+    }
+    .log-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .log-item-date { font-size: 11px; color: var(--text-3); }
+    .log-item-name { font-size: 14px; font-weight: 700; }
+
+    /* ── Toast ─────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1c2340;
+      color: var(--text-1);
+      padding: 12px 24px;
+      border-radius: 100px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--accent-ring);
+      white-space: nowrap;
+      transition: transform .28s ease;
+      z-index: 999;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── PC wrapper ────────────────────────────── */
+    @media (min-width: 480px) {
+      body {
+        background: var(--bg-deep);
+        padding: 40px 16px;
+        align-items: flex-start;
+      }
+      .wrap {
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        min-height: auto;
+        box-shadow: 0 28px 80px rgba(0,0,0,.65);
+        overflow: hidden;
+      }
+      #screen-top { min-height: auto; padding: 72px 40px 72px; }
+      .screen:not(#screen-top) { padding: 40px 32px 64px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ════════ SCREEN 1 — TOP ════════ -->
+  <div id="screen-top" class="screen active">
+    <p class="top-brand">Self Monitoring App</p>
+    <h1 class="top-title">不安発火チェッカー</h1>
+    <p class="top-catch">その指、止めろ。</p>
+    <p class="top-desc">
+      追いLINEを送る前に、まず開け。<br>
+      今の自分が不安に動かされているか、<br>
+      3ステップで確認する。
+    </p>
+    <div class="top-actions">
+      <button class="btn btn-primary" onclick="go('screen-situation')">チェックを始める</button>
+    </div>
+    <div class="top-footer">
+      <button class="btn-ghost" onclick="go('screen-log')">発火ログを見る →</button>
+    </div>
+  </div>
+
+  <!-- ════════ SCREEN 2 — SITUATION ════════ -->
+  <div id="screen-situation" class="screen">
+    <button class="back-btn" onclick="go('screen-top')">← もどる</button>
+    <p class="eyebrow">Step 1</p>
+    <h2 class="screen-title">今、何が起きた？</h2>
+    <p class="screen-sub">あてはまる状況を選んでください</p>
+    <div class="sit-list" id="sit-list"></div>
+  </div>
+
+  <!-- ════════ SCREEN 3 — RESULT ════════ -->
+  <div id="screen-result" class="screen">
+    <button class="back-btn" onclick="go('screen-situation')">← 状況を選び直す</button>
+    <p class="eyebrow">Step 2</p>
+    <p class="result-situation" id="res-title"></p>
+
+    <!-- Meter -->
+    <div class="card">
+      <p class="card-label" style="color:var(--text-2)">不安レベルメーター</p>
+      <div class="meter-row">
+        <span class="meter-val" id="res-level-text"></span>
+        <span id="res-badge"></span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill" id="res-meter"></div>
+      </div>
+      <div class="meter-scale"><span>低</span><span>中</span><span>高</span></div>
+    </div>
+
+    <!-- Anxiety origin -->
+    <div class="card">
+      <p class="card-label" style="color:var(--accent)">💭 今の不安の正体</p>
+      <p class="card-body" id="res-anxiety"></p>
+    </div>
+
+    <!-- NG -->
+    <div class="card card-ng">
+      <p class="card-label label-ng">⚠️ やりがちなNG行動</p>
+      <div id="res-ng"></div>
+    </div>
+
+    <!-- Alt -->
+    <div class="card card-alt">
+      <p class="card-label label-alt">✅ 代わりにやること</p>
+      <div id="res-alt"></div>
+    </div>
+
+    <!-- Quote -->
+    <div class="quote-card">
+      <div class="quote-icon">💬</div>
+      <p class="quote-text" id="res-quote"></p>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn btn-primary" id="btn-log" onclick="logEntry()">ログに記録する</button>
+      <button class="btn btn-outline" onclick="go('screen-situation')">もう一度チェックする</button>
+    </div>
+  </div>
+
+  <!-- ════════ SCREEN 4 — LOG ════════ -->
+  <div id="screen-log" class="screen">
+    <button class="back-btn" onclick="go('screen-top')">← トップへ</button>
+    <p class="eyebrow">Log</p>
+    <h2 class="screen-title">発火ログ</h2>
+    <p class="screen-sub">あなたの不安発火パターンを記録しています</p>
+    <div id="log-content"></div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════════════
+const SITUATIONS = [
+  {
+    id: 1,
+    icon: '👁️',
+    name: '既読がついたのに返信がない',
+    shortDesc: 'LINEを読んだはずなのに…',
+    level: 'mid',
+    levelLabel: '中',
+    pct: 55,
+    anxiety: '「既読=読んだのに返さない=自分の優先度が低い」と変換してしまう。でも実際は、忙しい・後で返そうとしている・返す内容を考えている、のどれかがほとんど。あなたの価値判定ではない。',
+    ng: [
+      { icon: '📱', text: '追いLINEを送る（「忙しい？」「なんか怒った？」）→これは鎮痛剤＋取り立て。相手には「情緒を管理させられそう」という圧になる' }
+    ],
+    alt: [
+      { icon: '📴', text: 'スマホを置いて、自分の予定に集中する' },
+      { icon: '💬', text: '返信が来たら普通に返す' },
+      { icon: '⏰', text: '来なければ翌日以降に、相手の負担にならない軽い1通だけ送る' }
+    ],
+    quote: '既読は「拒絶」じゃない。あなたの通知欄が、相手の人生の最優先じゃないだけ。'
+  },
+  {
+    id: 2,
+    icon: '🌙',
+    name: 'デート後に相手から連絡がない',
+    shortDesc: '楽しかったのは自分だけ…？',
+    level: 'high',
+    levelLabel: '高',
+    pct: 85,
+    anxiety: '「楽しかったのは自分だけだったのでは」という恐怖。でもこれは相手の感情を勝手に採点している状態。相手も余韻を味わっている最中かもしれない。',
+    ng: [
+      { icon: '📝', text: '「今日楽しかった！また行こう！」の長文即送り→好意の表明ではなく不安の消火活動になっている。確認を求める圧が混ざりやすい' }
+    ],
+    alt: [
+      { icon: '✍️', text: '当日は送るなら1〜2行の軽い感想だけ。「今日の〇〇おいしかったね」程度' },
+      { icon: '🔮', text: '次の約束は相手の反応を見てから' }
+    ],
+    quote: '余韻は、あなたが埋めた瞬間に消える。相手の頭の中に「続き」を残せ。'
+  },
+  {
+    id: 3,
+    icon: '❄️',
+    name: '返信が素っ気ない・短い',
+    shortDesc: '冷めてきた？飽きた？',
+    level: 'mid',
+    levelLabel: '中',
+    pct: 50,
+    anxiety: '「冷めた」「飽きた」と解釈してしまう。でも素っ気ない返信の大半は、忙しい・疲れている・テキストが苦手なだけ。あなたへの評価ではなく、相手のコンディションの問題。',
+    ng: [
+      { icon: '❓', text: '反応を引き出そうとして質問を連打する→面接化して空気が重くなる' },
+      { icon: '📨', text: '長文で気持ちを伝えようとする→圧になる' }
+    ],
+    alt: [
+      { icon: '🌡️', text: '相手のペースに合わせて、こちらも軽く短く返す' },
+      { icon: '🤐', text: '無理に盛り上げない' },
+      { icon: '⌛', text: '温度が戻るまで待つ' }
+    ],
+    quote: '素っ気ないのは「嫌い」のサインじゃない。温度が低い時にこちらが熱くなると、温度差で壊れる。'
+  },
+  {
+    id: 4,
+    icon: '🔥',
+    name: '追いLINEを送りそうになっている',
+    shortDesc: '指が勝手に動きそうで止まらない',
+    level: 'high',
+    levelLabel: '高',
+    pct: 90,
+    anxiety: '今あなたの中で燃えているのは「好き」じゃなく「不安」。その不安を消すために指が動いている。送った瞬間は楽になるが、それは鎮痛剤であり、相手には取り立ての圧として届く。',
+    ng: [
+      { icon: '😔', text: '「ごめん、しつこいよね」「忙しいなら全然いいんだけど」→謝罪の形をした確認要求。相手は「返信しないと悪い」と感じ、安心スイッチが壊れる' }
+    ],
+    alt: [
+      { icon: '🚪', text: 'スマホを物理的に遠ざける（別の部屋に置く）' },
+      { icon: '📓', text: '送りたい文面をメモ帳に書いて、一晩寝かせる' },
+      { icon: '🌅', text: '翌朝読み返して、まだ送りたければ1通だけ軽く送る' }
+    ],
+    quote: 'その1通は、愛じゃなくて鎮痛剤だ。打つ前に3秒だけ、「これは誰のためのLINE？」と自分に聞け。'
+  },
+  {
+    id: 5,
+    icon: '👥',
+    name: '他の男の影がチラついて不安',
+    shortDesc: '比較されたら負けるかも…',
+    level: 'high',
+    levelLabel: '高',
+    pct: 80,
+    anxiety: '「比較されて負ける」という恐怖。でもこれは、恋愛を競争だと思っている証拠。相手が誰と会おうが、あなたの価値は変わらない。競争のフィールドに立った時点で、否定されたくないエンジンが全開になっている。',
+    ng: [
+      { icon: '🔍', text: '「最近誰と遊んでるの？」「俺以外にも連絡してる人いるの？」→監視・束縛の圧。相手の自由領域を侵害する' }
+    ],
+    alt: [
+      { icon: '🚫', text: '相手の行動を管理しようとしない' },
+      { icon: '💪', text: '自分自身の生活を充実させることに集中する' },
+      { icon: '🎯', text: '相手があなたを選ぶかどうかは、相手の主体性に委ねる' }
+    ],
+    quote: '嫉妬で確認したくなった時、必要なのは相手の答えじゃない。「俺は俺で大丈夫」って感覚の回復だ。'
+  },
+  {
+    id: 6,
+    icon: '⏱️',
+    name: '告白・アプローチのタイミングが分からず焦っている',
+    shortDesc: 'もたもたしてたら遅すぎる…？',
+    level: 'mid',
+    levelLabel: '中',
+    pct: 60,
+    anxiety: '「今言わないと他に取られる」「チャンスを逃したら終わり」という焦りは、恋愛を試験だと思っている状態。正解のタイミングを探している時点で、評価待ちモードに入っている。',
+    ng: [
+      { icon: '💨', text: '焦って勢いで告白→相手に準備ができていない段階で重い決断を迫ることになる。相手の主体性を奪う圧になりやすい' }
+    ],
+    alt: [
+      { icon: '🔍', text: '告白の前に、まず安心と余韻が作れているか確認する' },
+      { icon: '✨', text: '相手から「また会いたい」が自発的に出ているかが目安' },
+      { icon: '🏗️', text: '出ていないなら、まだ土台を作る段階' }
+    ],
+    quote: 'タイミングは「相手が安心してる時」が最強。焦りで切ったカードは、だいたい早すぎる。'
+  }
+];
+
+const LEVEL_COLOR = { low: 'var(--low)', mid: 'var(--mid)', high: 'var(--high)' };
+const LEVEL_TEXT  = { low: '低 — 落ち着いて', mid: '中 — 注意が必要', high: '高 — 要注意' };
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let current = null;
+
+// ══════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'screen-log') renderLog();
+  window.scrollTo(0, 0);
+}
+
+// ══════════════════════════════════════════════
+//  SITUATION LIST
+// ══════════════════════════════════════════════
+function buildSituations() {
+  document.getElementById('sit-list').innerHTML = SITUATIONS.map(s => `
+    <button class="sit-card" onclick="pick(${s.id})">
+      <span class="sit-icon">${s.icon}</span>
+      <span class="sit-body">
+        <span class="sit-name">${s.name}</span>
+        <span class="sit-desc">${s.shortDesc}</span>
+      </span>
+      <span class="badge badge-${s.level}">${s.levelLabel}</span>
+    </button>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════
+//  PICK & RENDER RESULT
+// ══════════════════════════════════════════════
+function pick(id) {
+  current = SITUATIONS.find(s => s.id === id);
+  renderResult();
+  go('screen-result');
+  setTimeout(() => {
+    document.getElementById('res-meter').style.width = current.pct + '%';
+  }, 200);
+}
+
+function renderResult() {
+  const s = current;
+
+  document.getElementById('res-title').textContent = s.name;
+
+  // Meter
+  const meter = document.getElementById('res-meter');
+  meter.style.width = '0%';
+  meter.style.background = LEVEL_COLOR[s.level];
+
+  const lvText = document.getElementById('res-level-text');
+  lvText.textContent = LEVEL_TEXT[s.level];
+  lvText.style.color = LEVEL_COLOR[s.level];
+
+  document.getElementById('res-badge').innerHTML =
+    `<span class="badge badge-${s.level}">${s.levelLabel}</span>`;
+
+  document.getElementById('res-anxiety').textContent = s.anxiety;
+
+  document.getElementById('res-ng').innerHTML  = items(s.ng);
+  document.getElementById('res-alt').innerHTML = items(s.alt);
+
+  document.getElementById('res-quote').textContent = s.quote;
+
+  const logBtn = document.getElementById('btn-log');
+  logBtn.textContent = 'ログに記録する';
+  logBtn.disabled = false;
+}
+
+function items(arr) {
+  return arr.map(i => `
+    <div class="action-item">
+      <span class="action-icon">${i.icon}</span>
+      <span class="action-text">${i.text}</span>
+    </div>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════
+//  LOG
+// ══════════════════════════════════════════════
+function getLog() {
+  try { return JSON.parse(localStorage.getItem('fuka_log') || '[]'); }
+  catch { return []; }
+}
+function saveLog(arr) { localStorage.setItem('fuka_log', JSON.stringify(arr)); }
+
+function logEntry() {
+  if (!current) return;
+  const entry = {
+    id: Date.now(),
+    sitId:     current.id,
+    sitName:   current.name,
+    level:     current.level,
+    levelLabel: current.levelLabel,
+    ts: new Date().toISOString()
+  };
+  const log = getLog();
+  log.unshift(entry);
+  saveLog(log);
+
+  const btn = document.getElementById('btn-log');
+  btn.textContent = '✓ 記録しました';
+  btn.disabled = true;
+  toast('ログに記録しました');
+}
+
+function renderLog() {
+  const log = getLog();
+  const el = document.getElementById('log-content');
+
+  if (!log.length) {
+    el.innerHTML = `
+      <div class="log-empty">
+        <div class="log-empty-icon">📋</div>
+        <p class="log-empty-text">まだ記録がありません。<br>チェックを終えたらログに残しましょう。</p>
+      </div>`;
+    return;
+  }
+
+  // pattern count
+  const cnt = {};
+  log.forEach(e => { cnt[e.sitName] = (cnt[e.sitName] || 0) + 1; });
+  const patterns = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+
+  const statsHTML = `
+    <div class="log-stats">
+      <p class="log-stats-title">📊 発火パターン分析</p>
+      ${patterns.map(([n, c]) => `
+        <div class="pattern-row">
+          <span class="pattern-name">${n}</span>
+          <span class="pattern-count">${c}回</span>
+        </div>
+      `).join('')}
+    </div>`;
+
+  const listHTML = `
+    <div class="log-list">
+      ${log.map(e => `
+        <div class="log-item">
+          <div class="log-item-top">
+            <span class="log-item-date">${fmtDate(e.ts)}</span>
+            <span class="badge badge-${e.level}">${e.levelLabel}</span>
+          </div>
+          <div class="log-item-name">${e.sitName}</div>
+        </div>
+      `).join('')}
+    </div>`;
+
+  el.innerHTML = statsHTML + listHTML +
+    `<button class="btn btn-outline" onclick="clearLog()">ログをクリア</button>`;
+}
+
+function clearLog() {
+  if (!confirm('すべてのログを削除しますか？')) return;
+  localStorage.removeItem('fuka_log');
+  renderLog();
+  toast('ログをクリアしました');
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  const M = d.getMonth() + 1, D = d.getDate();
+  const h = String(d.getHours()).padStart(2,'0'), m = String(d.getMinutes()).padStart(2,'0');
+  return `${M}月${D}日 ${h}:${m}`;
+}
+
+// ══════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+buildSituations();
+</script>
+</body>
+</html>
